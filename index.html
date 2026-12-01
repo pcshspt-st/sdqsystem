@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<title>บันทึกแบบประเมิน SDQ</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --muted:#5d6b7a; --line:#dde3ea;
+    --brand:#1f4e79; --brand-2:#2c6aa0; --brand-soft:#e7eff7;
+    --ok:#1b7a43; --ok-soft:#e6f4ec; --err:#b42318; --err-soft:#fdecea;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',system-ui,sans-serif;font-size:16px;line-height:1.5}
+  header.top{background:var(--brand);color:#fff;padding:16px}
+  header.top .in{max-width:1100px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  header.top h1{margin:0;font-size:21px}
+  header.top .sub{font-size:14px;opacity:.9}
+  header.top .who{margin-left:auto;font-size:14px;opacity:.95}
+  header.top .who a{color:#fff;margin-left:8px}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px 16px 110px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+  .card h2{font-size:17px;margin:0 0 10px;color:var(--brand)}
+  label.f{display:block;font-weight:600;font-size:14px;margin:0 0 5px;color:#33475b}
+  select,input{width:100%;font:inherit;padding:10px 12px;border:1px solid #c5ced8;border-radius:10px;background:#fff;color:var(--ink)}
+  select:focus,input:focus{outline:3px solid var(--brand-soft);border-color:var(--brand-2)}
+  .grid{display:grid;gap:12px}
+  .g3{grid-template-columns:160px 1fr 1.6fr}
+  .g2{grid-template-columns:1fr 1fr}
+  @media (max-width:760px){.g3,.g2{grid-template-columns:1fr}}
+  .seg{display:flex;background:#e9eef3;border-radius:10px;padding:3px}
+  .seg button{flex:1;background:transparent;color:var(--muted);padding:8px 6px;font-weight:600;border-radius:8px;border:0;font:inherit;font-weight:600;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .stat{font-size:14px;color:var(--muted);margin-top:8px}
+  .stat b{color:var(--ink)}
+  .quick{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+  .quick .box{flex:1;min-width:260px}
+  #quick{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:4px;padding:10px 12px}
+  .legend{font-size:14px;color:var(--muted)}
+  .legend kbd{display:inline-block;border:1px solid #c5ced8;border-bottom-width:2px;border-radius:5px;padding:0 6px;font-family:inherit;background:#fff;color:var(--ink);margin-right:2px}
+  .qs{display:grid;grid-template-columns:1fr 1fr;column-gap:22px}
+  @media (max-width:900px){.qs{grid-template-columns:1fr}}
+  .q{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f4}
+  .q .n{flex:0 0 28px;height:28px;border-radius:7px;background:#eef2f6;color:var(--muted);font-weight:700;font-size:13px;display:grid;place-items:center}
+  .q.answered .n{background:var(--brand);color:#fff}
+  .q.missing .n{background:var(--err);color:#fff}
+  .q .t{flex:1;font-size:15px;line-height:1.35}
+  .opts{display:flex;gap:4px;flex:0 0 auto}
+  .opts input{position:absolute;opacity:0;pointer-events:none;width:auto}
+  .opts label{display:grid;place-items:center;width:44px;height:34px;border:1px solid #c5ced8;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;background:#fff;color:#33475b;user-select:none}
+  .opts input:checked + label{background:var(--brand);border-color:var(--brand);color:#fff}
+  .opts input:focus-visible + label{outline:3px solid #9cc3e6}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;box-shadow:0 -4px 16px rgba(0,0,0,.05)}
+  .bar .in{max-width:1100px;margin:0 auto;display:flex;gap:14px;align-items:center}
+  .prog{flex:1;min-width:0}
+  .prog .lbl{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prog .track{height:8px;background:#e8edf2;border-radius:99px;overflow:hidden;margin-top:4px}
+  .prog .fill{height:100%;width:0;background:var(--brand-2);transition:width .15s}
+  button.btn{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 22px;cursor:pointer;background:var(--brand);color:#fff;white-space:nowrap}
+  button.btn:disabled{background:#9aa9b8;cursor:wait}
+  .alert{border-radius:10px;padding:10px 14px;margin:10px 0 0;font-size:15px}
+  .alert.err{background:var(--err-soft);color:var(--err)}
+  .alert.info{background:#fff7e0;color:#6b4e00}
+  .hist{border:1px solid #cfe0f1;background:#f5f9fd;border-radius:12px;padding:12px 14px;margin-top:12px}
+  .hist .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .hist .hd b{color:var(--brand)}
+  .hist select{width:auto;min-width:240px;padding:6px 10px;font-size:15px}
+  .hist .meta{font-size:14px;color:var(--muted);margin:6px 0}
+  .hist .src{display:inline-block;border-radius:6px;padding:0 8px;font-size:13px;font-weight:600;background:#e7eff7;color:var(--brand)}
+  .hist .src.gf{background:#efe7fb;color:#5b2a9a}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .chip{display:inline-block;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600}
+  .L-ปกติ{background:#e6f4ec;color:#2e7d4f} .L-เสี่ยง{background:#fff4d6;color:#8a5a00} .L-มีปัญหา{background:#fdecea;color:#c0392b}
+  .L-มีจุดแข็ง{background:#e3f0fd;color:#1565c0} .L-ไม่มีจุดแข็ง{background:#eef0f2;color:#5b6570}
+  .btn-sm{font:inherit;font-weight:600;border:1px solid #c5ced8;background:#fff;color:var(--brand);border-radius:8px;padding:6px 12px;cursor:pointer}
+  .editing{background:#eef6ff;border:1px dashed #8bb4dc;color:#1f4e79;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+  .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:9;transition:opacity .3s}
+  .login{max-width:400px;margin:40px auto}
+  .hidden{display:none !important}
+  .spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ---- แสดงสถานะการทำงาน (แถบด้านบน + กล่องข้อความ) ---- */
+  #busyTop{position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
+  #busyTop.on{opacity:1}
+  #busyTop::before{content:"";position:absolute;top:0;bottom:0;left:-40%;width:40%;background:#f59e0b;animation:busySlide 1.1s ease-in-out infinite}
+  @keyframes busySlide{to{left:100%}}
+  #busyBox{position:fixed;left:50%;top:14px;transform:translate(-50%,-16px);z-index:9998;background:#1f2a37;color:#fff;border-radius:14px;
+    padding:12px 18px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);font-size:15px}
+  #busyBox.on{opacity:1;transform:translate(-50%,0)}
+  #busyBox .bs{flex:0 0 22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#f59e0b;animation:busySpin .8s linear infinite}
+  @keyframes busySpin{to{transform:rotate(360deg)}}
+  #busyBox .bt{font-weight:600}
+  #busyBox .bm{font-size:13px;opacity:.75}
+  #busyBox .bn{font-size:13px;color:#fcd34d;display:none}
+  @media print{#busyTop,#busyBox{display:none !important}}
+</style>
+</head>
+<body>
+<div id="busyTop" aria-hidden="true"></div>
+<div id="busyBox" role="status" aria-live="polite"><div class="bs"></div><div><div class="bt" id="busyText">กำลังทำงาน…</div><div class="bm" id="busyTime"></div><div class="bn" id="busyNote">ข้อมูลมาก อาจใช้เวลาสักครู่ ระบบยังทำงานอยู่ กรุณาอย่าปิดหน้านี้</div></div></div>
+<header class="top"><div class="in">
+  <div><h1>บันทึกแบบประเมิน SDQ</h1><div class="sub" id="hSub">ระบบดูแลช่วยเหลือนักเรียน</div></div>
+  <div class="who hidden" id="who"></div>
+</div></header>
+
+<div class="wrap">
+  <!-- เข้าสู่ระบบ -->
+  <div id="vLogin" class="card login hidden">
+    <h2>สำหรับครูผู้บันทึก</h2>
+    <form id="fLogin" class="grid">
+      <div><label class="f" for="recorder">ชื่อครูผู้บันทึก</label><input id="recorder" list="dlTeachers" autocomplete="off" placeholder="พิมพ์หรือเลือกชื่อ"><datalist id="dlTeachers"></datalist></div>
+      <div id="codeBox"><label class="f" for="code">รหัสห้อง</label><input id="code" type="password" autocomplete="off" autocapitalize="characters" placeholder="รหัสที่ได้รับสำหรับห้องที่ปรึกษา"><div style="font-size:13px;color:var(--muted);margin-top:4px">บันทึกและดูข้อมูลได้เฉพาะห้องของรหัสนี้</div></div>
+      <button class="btn" type="submit">เข้าสู่หน้าบันทึก</button>
+    </form>
+    <div id="loginErr" class="alert err hidden"></div>
+  </div>
+
+  <div id="vClosed" class="card hidden" style="text-align:center;color:var(--muted);padding:40px">ขณะนี้ปิดการบันทึกแบบประเมิน</div>
+
+  <!-- หน้าบันทึก -->
+  <div id="vMain" class="hidden">
+    <div class="card">
+      <div class="grid g3">
+        <div><label class="f" for="room">ห้อง</label><select id="room"></select></div>
+        <div><label class="f">ฉบับแบบประเมิน</label>
+          <div class="seg" id="seg"><button data-t="student" class="on">นักเรียน</button><button data-t="teacher">ครู</button><button data-t="parent">ผู้ปกครอง</button></div></div>
+        <div><label class="f" for="stu">นักเรียน</label><select id="stu" disabled><option value="">— เลือกห้องก่อน —</option></select></div>
+      </div>
+      <div class="stat" id="stat"></div>
+      <div id="raterTeacher" class="grid g2 hidden" style="margin-top:12px">
+        <div><label class="f" for="tname">ครูผู้ประเมิน (ตามแบบกระดาษ)</label><input id="tname" list="dlAdvisors" autocomplete="off" placeholder="เลือกครูที่ปรึกษา (เว้นว่าง = ใช้ชื่อผู้บันทึก)"><datalist id="dlAdvisors"></datalist></div>
+      </div>
+      <div id="raterParent" class="grid g2 hidden" style="margin-top:12px">
+        <div><label class="f" for="pname">ชื่อผู้ปกครองผู้ประเมิน (ถ้ามี)</label><input id="pname"></div>
+        <div><label class="f" for="prel">ความเกี่ยวข้อง</label><select id="prel"><option>มารดา</option><option>บิดา</option><option>ผู้ปกครอง (อื่นๆ)</option></select></div>
+      </div>
+      <div id="doneNote" class="alert info hidden">นักเรียนคนนี้มีผลฉบับนี้แล้ว หากบันทึกอีกครั้ง ระบบจะใช้ผลครั้งล่าสุด</div>
+      <div id="hist" class="hist hidden">
+        <div class="hd"><b>คำตอบเดิม</b><select id="histSel"></select><button type="button" class="btn-sm" id="btnLoad">โหลดคำตอบนี้มาดู/แก้ไข</button></div>
+        <div class="meta" id="histMeta"></div>
+        <div class="chips" id="histChips"></div>
+      </div>
+      <div id="histLoading" class="stat hidden">กำลังโหลดคำตอบเดิม…</div>
+    </div>
+
+    <div class="card">
+      <h2>คำตอบ 25 ข้อ</h2>
+      <div id="editing" class="editing hidden"></div>
+      <div class="quick">
+        <div class="box">
+          <label class="f" for="quick">พิมพ์ตัวเลขเรียงข้อ 1–25 รวดเดียว (หรือคลิกเลือกทีละข้อด้านล่าง)</label>
+          <input id="quick" maxlength="25" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0120102...">
+        </div>
+        <div class="legend"><kbd>0</kbd>ไม่จริง &nbsp; <kbd>1</kbd>ค่อนข้างจริง &nbsp; <kbd>2</kbd>จริงแน่นอน &nbsp; <kbd>-</kbd>ข้าม</div>
+      </div>
+      <div class="qs" id="qs" style="margin-top:12px"></div>
+      <div id="formErr" class="alert err hidden" role="alert"></div>
+    </div>
+
+    <div class="card">
+      <h2>ด้านหลัง (ผลกระทบ)</h2>
+      <div class="grid g2">
+        <div><label class="f" for="overall">ข้อ 1 · โดยรวมคิดว่ามีปัญหาด้านอารมณ์ สมาธิ พฤติกรรม หรือการเข้ากับผู้อื่นหรือไม่</label>
+          <select id="overall"><option value="">— ไม่ได้ตอบ —</option><option value="ไม่มีปัญหา">ไม่ (ไม่มีปัญหา)</option><option value="มีปัญหาเล็กน้อย">ใช่ มีปัญหาเล็กน้อย</option><option value="มีปัญหาชัดเจน">ใช่ มีปัญหาชัดเจน</option><option value="มีปัญหาอย่างรุนแรง">ใช่ มีปัญหาอย่างมาก</option></select></div>
+        <div id="durBox" class="hidden"><label class="f" for="duration">ข้อ 2 · ปัญหานี้เกิดขึ้นมานานเท่าไรแล้ว</label>
+          <select id="duration"><option value="">— เลือก —</option><option>น้อยกว่า 1 เดือน</option><option>1–5 เดือน</option><option>6–12 เดือน</option><option>มากกว่า 1 ปี</option></select></div>
+      </div>
+      <div id="backNote" class="stat">ถ้าข้อ 1 ตอบ "ไม่" ไม่ต้องตอบข้อต่อไป (คะแนนผลกระทบ = 0)</div>
+      <div id="backBox" class="hidden" style="margin-top:6px"></div>
+      <div id="impactOut" class="chips hidden" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bar hidden" id="bar"><div class="in">
+  <div class="prog"><div class="lbl" id="progLbl">ตอบแล้ว 0 / 25 ข้อ</div><div class="track"><div class="fill" id="progFill"></div></div></div>
+  <button type="button" class="btn" id="btnSave">บันทึก (Enter)</button>
+</div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+/* ===== ตั้งค่า: ลิงก์ Web app ของ Apps Script (ระบบ SDQ) ลงท้ายด้วย /exec ===== */
+var API = 'https://script.google.com/macros/s/AKfycbwtx6Cj5UBYg9pa8Lryi4zbIwxTQ0Me-J4XtrnmvGMOgU8OTupZtTbxOH-uFuQPDCYo/exec';
+
+/* ตัวแปลง: ให้โค้ดเดิมที่ใช้ google.script.run ทำงานบน GitHub ได้ โดยส่งคำขอไปที่ Apps Script */
+(function () {
+  function call(name, args) {
+    // text/plain: ไม่ต้องขอสิทธิ์ CORS ล่วงหน้า (Apps Script รับได้)
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: name, args: args }) }).then(function (r) { return r.json(); });
+  }
+  function runner(ok, fail) {
+    return new Proxy({}, { get: function (_, name) {
+      if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
+      if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        call(name, args).then(function (res) {
+          if (res && res.ok) { if (ok) ok(res.data); }
+          else if (fail) fail(new Error((res && res.error) || 'เกิดข้อผิดพลาด กรุณาลองใหม่'));
+        }).catch(function () {
+          if (fail) fail(new Error('เชื่อมต่อระบบไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'));
+        });
+      };
+    } });
+  }
+  window.google = { script: { run: runner() } };
+})();
+</script>
+<script>
+const BASE_URL = 'report.html'; // หน้าแดชบอร์ดบน GitHub
+const TYPE_NAME = {student:'ฉบับนักเรียน', teacher:'ฉบับครู', parent:'ฉบับผู้ปกครอง'};
+const Q_OTHER = ['ใส่ใจความรู้สึกคนอื่น','อยู่ไม่สุข ไม่สามารถอยู่นิ่งได้นาน','บ่นปวดศีรษะ ปวดท้อง หรือคลื่นไส้บ่อยๆ','เต็มใจแบ่งปันกับผู้อื่น (อาหาร ปากกา เกม ฯลฯ)','แผลงฤทธิ์บ่อย หรืออารมณ์ร้อน',
+ 'ค่อนข้างอยู่คนเดียว มักเล่นตามลำพัง','โดยปกติแล้วเชื่อฟัง ทำตามที่ผู้ใหญ่บอก','มีความกังวลหลายเรื่อง ดูเหมือนกังวลบ่อย','ช่วยเหลือถ้ามีใครบาดเจ็บ ไม่สบายใจ หรือเจ็บป่วย','หยุกหยิก หรือดิ้นไปดิ้นมาตลอดเวลา',
+ 'มีเพื่อนสนิทอย่างน้อยหนึ่งคน','มีเรื่องทะเลาะหรือรังแกเด็กอื่นบ่อยๆ','ไม่มีความสุข เศร้า หรือร้องไห้บ่อยๆ','โดยทั่วไปเป็นที่ชอบพอของคนอื่นๆ','วอกแวกง่าย ไม่มีสมาธิ',
+ 'วิตกกังวลเมื่ออยู่ในสถานการณ์ใหม่ๆ เสียความมั่นใจง่าย','ใจดีกับเด็กที่อายุน้อยกว่า','พูดปดหรือขี้โกงบ่อยๆ','ถูกเด็กคนอื่นๆ แกล้งหรือรังแก','มักอาสาช่วยเหลือผู้อื่น (พ่อ แม่ ครู เด็กอื่น)',
+ 'คิดก่อนทำ','ขโมยของจากบ้าน โรงเรียน หรือที่อื่น','เข้ากับผู้ใหญ่ได้ดีกว่าเข้ากับเด็กวัยเดียวกัน','มีความกลัวหลายเรื่อง หวาดกลัวง่าย','มีสมาธิดีในการติดตามทำงานจนเสร็จ'];
+const Q_SELF = ['ฉันพยายามทำดีต่อผู้อื่น ฉันใส่ใจความรู้สึกคนอื่น','ฉันอยู่ไม่สุข ฉันไม่สามารถอยู่นิ่งได้นาน','ฉันปวดศีรษะ ปวดท้อง หรือคลื่นไส้บ่อยๆ','โดยปกติแล้วฉันแบ่งปันกับผู้อื่น (อาหาร ปากกา เกม ฯลฯ)','ฉันโกรธรุนแรงและมักควบคุมอารมณ์ไม่ได้',
+ 'ฉันมักอยู่กับตัวเอง และมักเล่นคนเดียวหรืออยู่ตามลำพัง','โดยปกติแล้วฉันทำตามที่คนอื่นบอก','ฉันกังวลมาก','ฉันช่วยเหลือถ้ามีใครบาดเจ็บ ไม่สบายใจ หรือเจ็บป่วย','ฉันหยุกหยิก หรือดิ้นไปดิ้นมาตลอดเวลา',
+ 'ฉันมีเพื่อนสนิทอย่างน้อยหนึ่งคน','ฉันมีเรื่องทะเลาะบ่อยๆ ฉันบังคับให้ผู้อื่นทำตามที่ฉันต้องการได้','ฉันมักไม่มีความสุข เศร้า หรือร้องไห้บ่อยๆ','คนอื่นในวัยเดียวกับฉันมักชอบฉัน','ฉันวอกแวกง่าย ฉันมีความลำบากที่จะใช้สมาธิ',
+ 'ฉันวิตกกังวลเมื่ออยู่ในสถานการณ์ใหม่ๆ ฉันเสียความมั่นใจง่าย','ฉันใจดีกับเด็กที่อายุน้อยกว่า','ฉันถูกกล่าวหาว่าพูดปดหรือขี้โกงบ่อยๆ','เด็กคนอื่นๆ แกล้งหรือรังแกฉัน','ฉันมักอาสาช่วยเหลือผู้อื่น (พ่อ แม่ ครู เด็กอื่น)',
+ 'ฉันคิดก่อนทำ','ฉันเอาของที่ไม่ใช่ของฉันออกไปจากบ้าน โรงเรียน หรือที่อื่น','ฉันเข้ากับผู้ใหญ่ได้ดีกว่าเข้ากับเด็กวัยเดียวกัน','ฉันมีความกลัวหลายเรื่อง ฉันหวาดกลัวง่าย','ฉันทำงานที่ทำอยู่ได้เสร็จ ฉันมีสมาธิดี'];
+
+const $ = id => document.getElementById(id);
+let CODE = '', RECORDER = '', type = 'student', roster = [], init = null, busy = false;
+const ssn = { get(k){ try{return sessionStorage.getItem(k)||'';}catch(e){return '';} }, set(k,v){ try{sessionStorage.setItem(k,v);}catch(e){} } };
+const ls = { get(k){ try{return localStorage.getItem(k)||'';}catch(e){return '';} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} } };
+// ---------- แสดงให้ผู้ใช้เห็นว่าระบบกำลังทำอะไร ----------
+// ข้อความระหว่างรอของแต่ละคำสั่ง (คำสั่งที่ไม่มีในรายการนี้ทำงานเงียบ ๆ); bar = แสดงเฉพาะแถบด้านบน
+const BUSY_LABEL = {
+  getInit: 'กำลังตรวจรหัสและโหลดข้อมูลห้อง…',
+  getStudentList: 'กำลังโหลดรายชื่อนักเรียนและคำตอบจาก Google Form…',
+  getAnswerHistory: { text: 'กำลังโหลดคำตอบเดิม…', bar: true },
+  submitAssessment: 'กำลังบันทึกแบบประเมิน…',
+  getReportData: 'กำลังคำนวณผลการประเมิน…'
+};
+const BUSY = (function () {
+  let n = 0, box = 0, t0 = 0, timer = null, showT = null, label = '', held = [], lastBtn = null, lastAt = 0;
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, a'); if (b) { lastBtn = b; lastAt = Date.now(); } }, true);
+  const el = id => document.getElementById(id);
+  function paint() {
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    el('busyText').textContent = label;
+    el('busyTime').textContent = sec >= 2 ? 'ผ่านไป ' + sec + ' วินาที' : '';
+    el('busyNote').style.display = sec >= 10 ? 'block' : 'none';
+  }
+  function show() { el('busyTop').classList.add('on'); if (box) el('busyBox').classList.add('on'); paint(); timer = timer || setInterval(paint, 500); }
+  function hide() {
+    clearTimeout(showT); showT = null; clearInterval(timer); timer = null;
+    el('busyTop').classList.remove('on'); el('busyBox').classList.remove('on');
+    held.forEach(b => { if (b.tagName === 'BUTTON') b.disabled = b._busyWas || false; else b.style.pointerEvents = ''; }); held = [];
+  }
+  function hold() {   // ปุ่มที่เพิ่งกด (ภายใน 0.6 วินาที) กดซ้ำไม่ได้ระหว่างรอ
+    if (!lastBtn || Date.now() - lastAt > 600 || held.indexOf(lastBtn) >= 0) return;
+    if (lastBtn.tagName === 'BUTTON') { lastBtn._busyWas = lastBtn.disabled; lastBtn.disabled = true; } else lastBtn.style.pointerEvents = 'none';
+    held.push(lastBtn);
+  }
+  return {
+    start(cfg) {
+      const c = typeof cfg === 'string' ? { text: cfg } : cfg;
+      if (!n) { t0 = Date.now(); showT = setTimeout(show, 300); }
+      n++; if (!c.bar) box++; label = c.text; hold();
+      if (timer) { if (box) el('busyBox').classList.add('on'); paint(); }
+      return c;
+    },
+    end(c) { n = Math.max(0, n - 1); if (!c.bar) box = Math.max(0, box - 1); if (!box) el('busyBox').classList.remove('on'); if (!n) hide(); }
+  };
+})();
+function call(fn, ...a){
+  const lb = BUSY_LABEL[fn], c = lb ? BUSY.start(lb) : null;
+  return new Promise((res, rej) => google.script.run
+    .withSuccessHandler(v => { if (c) BUSY.end(c); res(v); })
+    .withFailureHandler(e => { if (c) BUSY.end(c); rej(e && e.message ? e : new Error(String(e))); })[fn](...a));
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.classList.add('hidden'), 300); }, 2200); }
+
+// ---------- เข้าสู่ระบบ
+(async function boot(){
+  try{
+    const h = await call('getHeader');
+    $('hSub').textContent = [h.school, h.term ? 'ภาคเรียนที่ ' + h.term : '', h.year ? 'ปีการศึกษา ' + h.year : ''].filter(Boolean).join(' · ');
+  }catch(e){}
+  $('recorder').value = ls.get('sdq_recorder'); $('code').value = ssn.get('sdq_code');
+  if ($('recorder').value && $('code').value) login(); else $('vLogin').classList.remove('hidden');
+})();
+$('fLogin').addEventListener('submit', ev => { ev.preventDefault(); login(); });
+
+async function login(){
+  $('loginErr').classList.add('hidden');
+  RECORDER = $('recorder').value.trim(); CODE = $('code').value.trim();
+  if (!CODE){ $('vLogin').classList.remove('hidden'); $('loginErr').textContent = 'กรุณากรอกรหัสห้อง'; $('loginErr').classList.remove('hidden'); return; }
+  if (!RECORDER){ $('vLogin').classList.remove('hidden'); $('loginErr').textContent = 'กรุณากรอกชื่อครูผู้บันทึก'; $('loginErr').classList.remove('hidden'); return; }
+  try{ init = await call('getInit', CODE); }
+  catch(e){ $('vLogin').classList.remove('hidden'); $('loginErr').textContent = e.message; $('loginErr').classList.remove('hidden'); return; }
+  ls.set('sdq_recorder', RECORDER); ssn.set('sdq_code', CODE);
+  $('vLogin').classList.add('hidden');
+  $('who').innerHTML = esc(init.scope) + ' · ผู้บันทึก: ' + esc(RECORDER) + (BASE_URL ? ` <a href="${esc(BASE_URL)}" target="_blank">ดูผล</a>` : '') + ' <a href="#" id="logout">ออกจากระบบ</a>'; $('who').classList.remove('hidden');
+  $('logout').onclick = ev => { ev.preventDefault(); ssn.set('sdq_code',''); location.reload(); };
+  if (!init.open){ $('vClosed').classList.remove('hidden'); return; }
+  const gOf = r => { const m = String(r).match(/ม\.?\s*(\d+)/); return m ? 'ม.' + m[1] : String(r).split('/')[0]; };
+  const grades = [...new Set(init.rooms.map(gOf))];
+  $('room').innerHTML = '<option value="">— เลือกห้อง —</option>' + grades.map(g => `<optgroup label="${esc(g)}">` +
+    init.rooms.filter(r => gOf(r) === g).map(r => `<option>${esc(r)}</option>`).join('') + '</optgroup>').join('');
+  const last = ls.get('sdq_room'); type = ls.get('sdq_type') || 'student';
+  setType(type, true);
+  $('vMain').classList.remove('hidden'); $('bar').classList.remove('hidden');
+  const first = init.rooms.length === 1 ? init.rooms[0] : (init.rooms.indexOf(last) >= 0 ? last : '');
+  if (first){ $('room').value = first; await loadRoster(); pickNext(); }
+  if (init.rooms.length === 1) $('room').disabled = true;
+}
+
+// ---------- เลือกห้อง / ฉบับ / นักเรียน
+function setType(t, silent){
+  type = t; ls.set('sdq_type', t);
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('raterTeacher').classList.toggle('hidden', t !== 'teacher');
+  $('raterParent').classList.toggle('hidden', t !== 'parent');
+  renderQuestions();
+  renderBack(getBack());
+  if (!silent){ renderRoster(); pickNext(); }
+}
+$('seg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setType(b.dataset.t); });
+$('room').addEventListener('change', async () => { ls.set('sdq_room', $('room').value); await loadRoster(); pickNext(); });
+
+async function loadRoster(){
+  const room = $('room').value; $('stu').disabled = true;
+  if (!room){ roster = []; renderRoster(); return; }
+  $('stu').innerHTML = '<option>กำลังโหลดรายชื่อ…</option>';
+  try{ roster = await call('getStudentList', CODE, room); } catch(e){ roster = []; $('stu').innerHTML = '<option>โหลดรายชื่อไม่สำเร็จ</option>'; return; }
+  renderRoster();
+}
+function renderRoster(){
+  const keep = $('stu').value;
+  const mark = s => ['student','teacher','parent'].map(t => ({student:'น',teacher:'ค',parent:'ป'}[t] + (s.done[t] ? '✓' : '·'))).join(' ');
+  $('stu').innerHTML = roster.length ? '<option value="">— เลือกนักเรียน —</option>' + roster.map(s =>
+    `<option value="${esc(s.no)}">${s.done[type] ? '✓ ' : '  '}เลขที่ ${esc(s.no)}  ${esc(s.name)}   [${mark(s)}]</option>`).join('') : '<option value="">— เลือกห้องก่อน —</option>';
+  $('stu').disabled = !roster.length;
+  if (roster.some(s => String(s.no) === keep)) $('stu').value = keep;
+  const n = roster.filter(s => s.done[type]).length;
+  const adv = advisorsOf($('room').value);
+  $('dlAdvisors').innerHTML = adv.map(a => `<option value="${esc(a)}">`).join('');
+  $('stat').innerHTML = roster.length ? `${TYPE_NAME[type]} ห้อง ${esc($('room').value)}: บันทึกแล้ว <b>${n}</b> / ${roster.length} คน` + (n === roster.length ? ' — ครบแล้ว ✓' : '') + (adv.length ? `<br>ครูที่ปรึกษา: ${esc(adv.join(', '))}` : '') : '';
+  onStudent();
+}
+function normRoom(r){ let s = String(r || '').replace(/[\s.]/g, ''); if (/^\d/.test(s)) s = 'ม' + s; return s; }
+function advisorsOf(room){ return (init && init.advisors && init.advisors[normRoom(room)]) || []; }
+function pickNext(after){
+  const next = roster.find(s => !s.done[type] && (after === undefined || Number(s.no) > Number(after))) || roster.find(s => !s.done[type]);
+  if (next){ $('stu').value = String(next.no); onStudent(); }
+}
+$('stu').addEventListener('change', () => { onStudent(); $('quick').focus(); });
+const KEY_LABEL = {emo:'อารมณ์', con:'ความประพฤติ', hyp:'ไม่อยู่นิ่ง', peer:'สัมพันธ์เพื่อน', total:'รวม 4 ด้าน', pro:'สังคม'};
+let hist = [], histReq = 0;
+function onStudent(){
+  const s = roster.find(x => String(x.no) === $('stu').value);
+  $('doneNote').classList.toggle('hidden', !(s && s.done[type]));
+  $('editing').classList.add('hidden');
+  loadHistory(s);
+  updateBar();
+}
+async function loadHistory(s){
+  const my = ++histReq;
+  $('hist').classList.add('hidden'); hist = [];
+  if (!s || !s.done[type]){ $('histLoading').classList.add('hidden'); return; }
+  $('histLoading').classList.remove('hidden');
+  try{ const r = await call('getAnswerHistory', CODE, $('room').value, s.no, type); if (my !== histReq) return; hist = r || []; }
+  catch(e){ if (my === histReq){ $('histLoading').textContent = 'โหลดคำตอบเดิมไม่สำเร็จ: ' + e.message; } return; }
+  $('histLoading').classList.add('hidden'); $('histLoading').textContent = 'กำลังโหลดคำตอบเดิม…';
+  if (!hist.length) return;
+  $('histSel').innerHTML = hist.map((h,i) => `<option value="${i}">${i === 0 ? 'ล่าสุด · ' : 'ครั้งก่อน · '}${esc(h.ts)} · ${esc(srcLabel(h.source))}</option>`).join('');
+  $('histSel').classList.toggle('hidden', hist.length < 2);
+  showHist(0);
+  $('hist').classList.remove('hidden');
+}
+function srcLabel(src){ return /google form/i.test(src || '') ? 'Google Form' : (src || 'บันทึกในระบบ'); }
+function showHist(i){
+  const h = hist[i]; if (!h) return;
+  const gf = /google form/i.test(h.source || '');
+  $('histMeta').innerHTML = `<span class="src ${gf ? 'gf' : ''}">${esc(srcLabel(h.source))}</span> · ${esc(h.ts)}` +
+    (h.rater ? ` · ผู้ประเมิน: ${esc(h.rater)}${h.relation && type === 'parent' ? ' (' + esc(h.relation) + ')' : ''}` : '') +
+    (h.overall ? ` · ความเห็นโดยรวม: ${esc(h.overall)}` : '') + (hist.length > 1 ? ` · มีทั้งหมด ${hist.length} ครั้ง` : '');
+  $('histChips').innerHTML = Object.keys(KEY_LABEL).map(k => `<span class="chip L-${esc(h.levels[k])}">${KEY_LABEL[k]} ${h.scores[k]} · ${esc(h.levels[k])}</span>`).join('') +
+    (h.impactLevel ? `<span class="chip L-${esc(h.impactLevel)}">ผลกระทบ ${h.impact} · ${esc(h.impactLevel)}</span>` : '');
+}
+$('histSel').addEventListener('change', () => showHist(Number($('histSel').value)));
+$('btnLoad').addEventListener('click', () => {
+  const h = hist[Number($('histSel').value) || 0]; if (!h) return;
+  setAnswers(h.answers); $('quick').value = quickFromAnswers(h.answers);
+  $('overall').value = h.overall || '';
+  setBack(h.back || {});
+  if (type === 'teacher') $('tname').value = h.rater || '';
+  if (type === 'parent'){ $('pname').value = h.rater && h.rater !== 'ผู้ปกครอง' ? h.rater : ''; if ([...$('prel').options].some(o => o.value === h.relation)) $('prel').value = h.relation; }
+  $('editing').innerHTML = `แสดงคำตอบเดิม (${esc(h.ts)} · ${esc(srcLabel(h.source))}) — ถ้าแก้ไขแล้วกด "บันทึก" ระบบจะเก็บเป็นคำตอบล่าสุด (คำตอบเดิมยังเก็บไว้)`;
+  $('editing').classList.remove('hidden');
+  $('qs').scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+// ---------- ด้านหลัง (ผลกระทบ)
+const IMPACT_OPTS = ['ไม่เลย','เล็กน้อย','ค่อนข้างมาก','มาก'];
+const IMPACT_PTS = {'ไม่เลย':0,'เล็กน้อย':0,'ค่อนข้างมาก':1,'มาก':2};
+function backRows(){
+  const who = type === 'student' ? 'คุณ' : 'เด็ก';
+  const rows = [['distress', 'ข้อ 3 · ปัญหานี้ทำให้' + who + 'รู้สึกไม่สบายใจหรือไม่', true]];
+  const life = type === 'teacher' ? [['peers','การคบเพื่อน'],['classroom','การเรียนในห้องเรียน']]
+    : [['home','ความเป็นอยู่ที่บ้าน'],['peers','การคบเพื่อน'],['classroom','การเรียนในห้องเรียน'],['leisure','กิจกรรมยามว่าง']];
+  life.forEach(([k,l]) => rows.push([k, 'ข้อ 4 · รบกวน: ' + l, true]));
+  rows.push(['burden', 'ข้อ 5 · ทำให้' + (type === 'teacher' ? 'คุณหรือชั้นเรียน' : type === 'student' ? 'คนรอบข้าง' : 'คุณหรือครอบครัว') + 'เกิดความยุ่งยากหรือไม่ (ไม่คิดคะแนน)', false]);
+  return rows;
+}
+function renderBack(keep){
+  $('backBox').innerHTML = backRows().map(([k,l]) => `<div class="q" data-b="${k}"><div class="t">${esc(l)}</div>
+    <div class="opts" style="margin:0">${IMPACT_OPTS.map((o,i) => `<input type="radio" name="b_${k}" id="b_${k}_${i}" value="${o}"><label for="b_${k}_${i}" style="width:auto;padding:0 10px">${o}</label>`).join('')}</div></div>`).join('');
+  if (keep) setBack(keep);
+  updateBack();
+}
+function getBack(){
+  const b = { duration: $('duration').value };
+  ['distress','home','peers','classroom','leisure','burden'].forEach(k => { const c = document.querySelector(`input[name=b_${k}]:checked`); b[k] = c ? c.value : ''; });
+  return b;
+}
+function setBack(b){
+  b = b || {}; $('duration').value = b.duration || '';
+  ['distress','home','peers','classroom','leisure','burden'].forEach(k => document.querySelectorAll(`input[name=b_${k}]`).forEach(r => r.checked = r.value === b[k]));
+  updateBack();
+}
+function impactOf(overall, b){
+  if (/^ไม่/.test(overall || '')) return 0;
+  const keys = backRows().filter(r => r[2]).map(r => r[0]);
+  const v = keys.map(k => IMPACT_PTS[b[k]]).filter(x => x !== undefined);
+  return v.length ? v.reduce((a,c) => a + c, 0) : '';
+}
+function updateBack(){
+  const ov = $('overall').value, prob = ov && !/^ไม่/.test(ov);
+  $('backBox').classList.toggle('hidden', !prob); $('durBox').classList.toggle('hidden', !prob);
+  $('backNote').textContent = prob ? 'ตอบข้อ 2–5 (คะแนน: ไม่เลย/เล็กน้อย = 0, ค่อนข้างมาก = 1, มาก = 2 — คิดเฉพาะข้อ 3 และ 4)' : 'ถ้าข้อ 1 ตอบ "ไม่" ไม่ต้องตอบข้อต่อไป (คะแนนผลกระทบ = 0)';
+  const sc = ov ? impactOf(ov, getBack()) : '';
+  const lv = sc === '' ? '' : sc <= 0 ? 'ปกติ' : sc <= 2 ? 'เสี่ยง' : 'มีปัญหา';
+  $('impactOut').innerHTML = sc === '' ? '' : `<span class="chip L-${lv}">คะแนนผลกระทบ ${sc} · ${lv}</span>`;
+  $('impactOut').classList.toggle('hidden', sc === '');
+}
+$('overall').addEventListener('change', updateBack);
+$('duration').addEventListener('change', updateBack);
+$('backBox').addEventListener('change', updateBack);
+
+// ---------- คำตอบ
+function renderQuestions(){
+  const qs = type === 'student' ? Q_SELF : Q_OTHER;
+  const keep = answers();
+  $('qs').innerHTML = qs.map((q,i) => `<div class="q" id="q${i}"><div class="n">${i+1}</div><div class="t">${esc(q)}</div>
+    <div class="opts" role="radiogroup" aria-label="ข้อ ${i+1}">${[0,1,2].map(v => `<input type="radio" name="a${i}" id="a${i}_${v}" value="${v}"><label for="a${i}_${v}" title="${['ไม่จริง','ค่อนข้างจริง','จริงแน่นอน'][v]}">${v}</label>`).join('')}</div></div>`).join('');
+  setAnswers(keep);
+}
+function answers(){ return Array.from({length:25}, (_,i) => { const c = document.querySelector(`input[name=a${i}]:checked`); return c ? Number(c.value) : null; }); }
+function setAnswers(a){
+  a.forEach((v,i) => { const q = $('q'+i); if (!q) return;
+    document.querySelectorAll(`input[name=a${i}]`).forEach(r => r.checked = Number(r.value) === v);
+    q.classList.toggle('answered', v !== null); q.classList.remove('missing'); });
+  updateBar();
+}
+function quickFromAnswers(a){ let s = a.map(v => v === null ? '-' : String(v)).join(''); return s.replace(/-+$/,''); }
+
+$('quick').addEventListener('input', () => {
+  const clean = $('quick').value.replace(/[^012\-]/g, '').slice(0,25);
+  if (clean !== $('quick').value) $('quick').value = clean;
+  setAnswers(Array.from({length:25}, (_,i) => /[012]/.test(clean[i] || '') ? Number(clean[i]) : null));
+});
+$('qs').addEventListener('change', () => { const a = answers(); setAnswers(a); $('quick').value = quickFromAnswers(a); });
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && !$('vMain').classList.contains('hidden') && !ev.target.closest('#fLogin') && ev.target.tagName !== 'SELECT'){ ev.preventDefault(); save(); }
+});
+
+function updateBar(){
+  const n = answers().filter(v => v !== null).length;
+  const s = roster.find(x => String(x.no) === $('stu').value);
+  $('progLbl').textContent = (s ? `${TYPE_NAME[type]} · เลขที่ ${s.no} ${s.name} · ` : '') + `ตอบแล้ว ${n} / 25 ข้อ`;
+  $('progFill').style.width = (n/25*100) + '%';
+}
+
+function fail(msg, el){ $('formErr').textContent = msg; $('formErr').classList.remove('hidden'); if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); } }
+
+async function save(){
+  if (busy) return;
+  $('formErr').classList.add('hidden');
+  if (!$('room').value) return fail('กรุณาเลือกห้อง', $('room'));
+  if (!$('stu').value) return fail('กรุณาเลือกนักเรียน', $('stu'));
+  const a = answers(); const miss = a.map((v,i) => v === null ? i : -1).filter(i => i >= 0);
+  miss.forEach(i => $('q'+i).classList.add('missing'));
+  if (miss.length) return fail(`ยังไม่ได้ตอบ ${miss.length} ข้อ (ข้อ ${miss.map(i=>i+1).join(', ')})`, $('q'+miss[0]));
+  const p = { type, room: $('room').value, no: $('stu').value, answers: a, overall: $('overall').value, back: getBack(),
+    code: CODE, recorder: RECORDER,
+    raterName: type === 'teacher' ? $('tname').value.trim() : type === 'parent' ? $('pname').value.trim() : '',
+    relation: type === 'parent' ? $('prel').value : '' };
+  busy = true; const b = $('btnSave'); b.disabled = true; b.innerHTML = '<span class="spin"></span>กำลังบันทึก…';
+  try{
+    const r = await call('submitAssessment', p);
+    const s = roster.find(x => String(x.no) === String(p.no)); if (s) s.done[type] = true;
+    toast(`บันทึกแล้ว: ${r.name} (${TYPE_NAME[type]})`);
+    setAnswers(Array(25).fill(null)); $('quick').value = ''; $('overall').value = ''; setBack({}); $('pname').value = ''; $('editing').classList.add('hidden');
+    renderRoster(); pickNext(p.no); window.scrollTo({top:0}); $('quick').focus();
+  }catch(e){ fail(e.message); }
+  finally{ busy = false; b.disabled = false; b.textContent = 'บันทึก (Enter)'; }
+}
+$('btnSave').addEventListener('click', save);
+</script>
+</body>
+</html>
