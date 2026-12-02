@@ -4,6 +4,8 @@
 <title>แดชบอร์ดผล SDQ</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -24,6 +26,9 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:0 0 16px}
   .card h2{font-size:17px;margin:0 0 12px;color:var(--brand)}
   .login{max-width:380px;margin:40px auto}
+  #gBtn{display:flex;justify-content:center;min-height:44px}
+  .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:16px 0 12px}
+  .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
   input,select{font:inherit;padding:10px 12px;border:1px solid #c5ced8;border-radius:10px;background:#fff;width:100%}
   button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
   .btn{background:var(--brand);color:#fff}
@@ -161,6 +166,10 @@
   <div id="vLogin" class="card login">
     <h2>เข้าสู่หน้ารายงาน</h2>
     <p class="muted" style="margin-top:0;font-size:14px">ข้อมูลผลคัดกรองเป็นข้อมูลส่วนบุคคลของนักเรียน ใช้สำหรับผู้เกี่ยวข้องในระบบดูแลช่วยเหลือนักเรียนเท่านั้น</p>
+    <div id="gBox" class="hidden">
+      <div id="gBtn"></div>
+      <div class="or">หรือใช้รหัส (แบบเดิม)</div>
+    </div>
     <form id="fLogin"><input id="pw" type="password" placeholder="รหัสห้อง หรือ รหัสผู้ดูแล" autocomplete="off" autocapitalize="characters">
     <div class="muted" style="font-size:13px;margin-top:6px">ครูที่ปรึกษาใช้รหัสห้อง จะเห็นเฉพาะข้อมูลห้องของตนเอง</div>
     <button class="btn" style="width:100%;margin-top:10px">เข้าสู่ระบบ</button></form>
@@ -261,7 +270,78 @@ var API = 'https://script.google.com/macros/s/AKfycbwtx6Cj5UBYg9pa8Lryi4zbIwxTQ0
       };
     } });
   }
-  window.google = { script: { run: runner() } };
+  // ไม่เขียนทับ google.accounts (ปุ่มล็อกอิน Google)
+  window.google = window.google || {};
+  window.google.script = { run: runner() };
+})();
+</script>
+<script>
+/* ===== ล็อกอินด้วยอีเมล (Google) — ใช้ร่วมกันทุกหน้าใต้ pcshspt-st.github.io ===== */
+const GAUTH = (function () {
+  const KEY = 'pc_gid';
+  let ready = null, onSignIn = null, waiters = [];
+  function get() {
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && o.t && o.exp * 1000 > Date.now() + 90000 ? o : null; }
+    catch (e) { return null; }
+  }
+  function decode(t) {
+    const p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(p))));
+  }
+  function onCred(r) {
+    let o;
+    try { const p = decode(r.credential); o = { t: r.credential, exp: p.exp, email: p.email, name: p.name || '' }; } catch (e) { return; }
+    try { localStorage.setItem(KEY, JSON.stringify(o)); localStorage.setItem('pc_gid_on', '1'); } catch (e) {}
+    const w = waiters; waiters = [];
+    if (w.length) { w.forEach(x => x.res(o.t)); return; }   // ต่ออายุการเข้าสู่ระบบระหว่างใช้งาน
+    if (onSignIn) onSignIn(o);
+  }
+  function load() {
+    return new Promise((res, rej) => {
+      if (window.google && google.accounts && google.accounts.id) return res();
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => res(); s.onerror = () => rej(new Error('โหลดปุ่ม Google ไม่สำเร็จ'));
+      document.head.appendChild(s);
+    });
+  }
+  const api = {
+    get: get,
+    setup(clientId, cb) {
+      onSignIn = cb;
+      if (!clientId) return Promise.resolve(false);
+      ready = ready || load().then(() => {
+        google.accounts.id.initialize({ client_id: clientId, callback: onCred, auto_select: true,
+          cancel_on_tap_outside: true, use_fedcm_for_prompt: true });
+        return true;
+      });
+      return ready;
+    },
+    button(el) {
+      if (ready) ready.then(() => google.accounts.id.renderButton(el,
+        { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'th', width: 280 })).catch(() => {});
+    },
+    prompt() { if (ready) ready.then(() => { try { google.accounts.id.prompt(); } catch (e) {} }).catch(() => {}); },
+    used() { try { return !!localStorage.getItem('pc_gid_on'); } catch (e) { return false; } },
+    /** บัตรล็อกอินที่ยังไม่หมดอายุ (หมดแล้วขอใหม่ให้อัตโนมัติ) */
+    fresh() {
+      const o = get();
+      if (o) return Promise.resolve(o.t);
+      return new Promise((res, rej) => {
+        const w = { res: res };
+        waiters.push(w); api.prompt();
+        setTimeout(() => {
+          const i = waiters.indexOf(w);
+          if (i >= 0) { waiters.splice(i, 1); rej(new Error('หมดเวลาการเข้าสู่ระบบ กรุณากด "ออกจากระบบ" แล้วลงชื่อเข้าใช้ใหม่')); }
+        }, 20000);
+      });
+    },
+    signOut() {
+      try { localStorage.removeItem(KEY); localStorage.removeItem('pc_gid_on'); } catch (e) {}
+      try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+    }
+  };
+  return api;
 })();
 </script>
 <script>
@@ -270,7 +350,7 @@ const TYPES = ['student','teacher','parent'];
 const LV = ['ปกติ','เสี่ยง','มีปัญหา'];
 const COLORS = {'ปกติ':'#4f9d6e','เสี่ยง':'#e0a43a','มีปัญหา':'#d0574a'};
 const $ = id => document.getElementById(id);
-let D = null, src = 'combined', grade = '', room = '', dorm = '', chart = null, PW = '';
+let D = null, src = 'combined', grade = '', room = '', dorm = '', chart = null, PW = '', GMODE = false;
 function normRoom(r){ let s = String(r || '').replace(/[\s.]/g, ''); if (/^\d/.test(s)) s = 'ม' + s; return s; }
 function gradeOf(r){ const m = String(r).match(/ม\.?\s*(\d+)/); return m ? 'ม.' + m[1] : String(r).split('/')[0]; }
 function fillRooms(){
@@ -284,7 +364,7 @@ const ss = { get(k){ try{return sessionStorage.getItem(k)||'';}catch(e){return '
 // ---------- แสดงให้ผู้ใช้เห็นว่าระบบกำลังทำอะไร ----------
 // ข้อความระหว่างรอของแต่ละคำสั่ง (คำสั่งที่ไม่มีในรายการนี้ทำงานเงียบ ๆ); bar = แสดงเฉพาะแถบด้านบน
 const BUSY_LABEL = {
-  getInit: 'กำลังตรวจรหัสและโหลดข้อมูลห้อง…',
+  getInit: 'กำลังตรวจสิทธิ์และโหลดข้อมูลห้อง…',
   getStudentList: 'กำลังโหลดรายชื่อนักเรียนและคำตอบจาก Google Form…',
   getAnswerHistory: { text: 'กำลังโหลดคำตอบเดิม…', bar: true },
   submitAssessment: 'กำลังบันทึกแบบประเมิน…',
@@ -333,11 +413,14 @@ const chip = lv => lv ? `<span class="chip L-${esc(lv)}">${esc(lv)}</span>` : '<
 const pct = (n, d) => d ? Math.round(n / d * 1000) / 10 : 0;
 
 $('fLogin').addEventListener('submit', ev => { ev.preventDefault(); login($('pw').value.trim()); });
-async function login(pw){
+/** pw = รหัสห้อง/รหัสผู้ดูแล; g = true คือล็อกอินด้วย Google */
+async function login(pw, g){
   $('loginErr').textContent = '';
   $('vLogin').classList.add('hidden'); $('vLoading').classList.remove('hidden');
   try{
-    D = await call('getReportData', pw); PW = pw; ss.set('sdq_pw', pw);
+    D = await call('getReportData', g ? 'G:' + await GAUTH.fresh() : pw);
+    GMODE = !!g;
+    if (!g){ PW = pw; ss.set('sdq_pw', pw); }
     $('vLoading').classList.add('hidden'); $('vMain').classList.remove('hidden');
     $('sub').textContent = [D.school, D.term ? 'ภาคเรียนที่ ' + D.term : '', D.year ? 'ปีการศึกษา ' + D.year : ''].filter(Boolean).join(' · ');
     $('stamp').textContent = 'ข้อมูล ณ ' + D.generatedAt + (D.importInfo && D.importInfo.problems ? ` · Google Form มี ${D.importInfo.problems} แถวที่ต้องตรวจสอบ (ชีต "ตรวจสอบการนำเข้า")` : '');
@@ -349,8 +432,8 @@ async function login(pw){
     $('grade').value = grades.indexOf(grade) >= 0 ? grade : ''; grade = $('grade').value;
     fillRooms();
     if (one) { $('room').value = room; room = $('room').value; }
-    if (!$('logout')) { const b = document.createElement('button'); b.id = 'logout'; b.className = 'btn-ghost'; b.textContent = 'ออกจากระบบ'; b.onclick = () => { ss.set('sdq_pw',''); location.reload(); }; $('btnPrint').after(b); }
-    $('stamp').textContent = D.scope + ' · ' + $('stamp').textContent;
+    if (!$('logout')) { const b = document.createElement('button'); b.id = 'logout'; b.className = 'btn-ghost'; b.textContent = 'ออกจากระบบ'; b.onclick = () => { ss.set('sdq_pw',''); if (GMODE) GAUTH.signOut(); location.reload(); }; $('btnPrint').after(b); }
+    $('stamp').textContent = D.scope + (D.user ? ' · ' + D.user.name : '') + ' · ' + $('stamp').textContent;
     const dorms = [...new Set(D.students.map(s => s.dorm).filter(Boolean))].sort((a,b) => a.localeCompare(b,'th'));
     $('dorm').innerHTML = '<option value="">ทุกหอพัก</option>' + dorms.map(d => `<option>${esc(d)}</option>`).join('');
     $('dorm').classList.toggle('hidden', !dorms.length);
@@ -366,7 +449,7 @@ $('room').addEventListener('change', () => { room = $('room').value; render(); }
 $('dorm').addEventListener('change', () => { dorm = $('dorm').value; render(); });
 $('seg').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; src = b.dataset.src; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b)); render(); });
 $('showAll').addEventListener('change', renderList);
-$('btnReload').addEventListener('click', () => login(PW));
+$('btnReload').addEventListener('click', () => login(PW, GMODE));
 $('btnPrint').addEventListener('click', () => { if (document.body.classList.contains('formView')) document.body.classList.add('printForm'); window.print(); });
 $('btnFormView').addEventListener('click', () => {
   const on = document.body.classList.toggle('formView');
@@ -571,8 +654,20 @@ function detail(s){
   $('dlg').showModal();
 }
 
-const saved = ss.get('sdq_pw');
-if (saved) login(saved);
+// ---------- เริ่มต้น: ล็อกอิน Google ที่ค้างไว้ (ใช้ร่วมกับหน้าบันทึก) หรือรหัสเดิม
+(async function boot(){
+  let h = {};
+  try{ h = await call('getHeader'); }catch(e){}
+  if (h.clientId){
+    GAUTH.setup(h.clientId, () => login('', true))
+      .then(ok => { if (ok){ $('gBox').classList.remove('hidden'); GAUTH.button($('gBtn')); } })
+      .catch(() => {});
+  }
+  if (h.clientId && GAUTH.get()) return login('', true);
+  const saved = ss.get('sdq_pw');
+  if (saved) return login(saved);
+  if (h.clientId && GAUTH.used()) GAUTH.prompt();
+})();
 </script>
 </body>
 </html>

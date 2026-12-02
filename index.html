@@ -4,6 +4,8 @@
 <title>บันทึกแบบประเมิน SDQ</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +80,10 @@
   .editing{background:#eef6ff;border:1px dashed #8bb4dc;color:#1f4e79;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
   .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:9;transition:opacity .3s}
   .login{max-width:400px;margin:40px auto}
+  #gBtn{display:flex;justify-content:center;min-height:44px}
+  .gnote{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+  .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:16px 0 12px}
+  .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
   .hidden{display:none !important}
   .spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -111,6 +117,11 @@
   <!-- เข้าสู่ระบบ -->
   <div id="vLogin" class="card login hidden">
     <h2>สำหรับครูผู้บันทึก</h2>
+    <div id="gBox" class="hidden">
+      <div id="gBtn"></div>
+      <div class="gnote">ใช้อีเมลโรงเรียน ไม่ต้องกรอกชื่อและรหัสห้อง</div>
+      <div class="or">หรือใช้รหัสห้อง (แบบเดิม)</div>
+    </div>
     <form id="fLogin" class="grid">
       <div><label class="f" for="recorder">ชื่อครูผู้บันทึก</label><input id="recorder" list="dlTeachers" autocomplete="off" placeholder="พิมพ์หรือเลือกชื่อ"><datalist id="dlTeachers"></datalist></div>
       <div id="codeBox"><label class="f" for="code">รหัสห้อง</label><input id="code" type="password" autocomplete="off" autocapitalize="characters" placeholder="รหัสที่ได้รับสำหรับห้องที่ปรึกษา"><div style="font-size:13px;color:var(--muted);margin-top:4px">บันทึกและดูข้อมูลได้เฉพาะห้องของรหัสนี้</div></div>
@@ -120,6 +131,12 @@
   </div>
 
   <div id="vClosed" class="card hidden" style="text-align:center;color:var(--muted);padding:40px">ขณะนี้ปิดการบันทึกแบบประเมิน</div>
+
+  <div id="vView" class="card hidden" style="text-align:center;padding:32px 18px">
+    <div style="font-size:17px;font-weight:600;color:var(--brand)">บัญชีนี้ดูผลได้อย่างเดียว</div>
+    <div class="stat" id="vViewScope" style="margin:6px 0 16px"></div>
+    <a href="report.html" class="btn" style="display:inline-block;text-decoration:none;padding:12px 22px;border-radius:10px;background:var(--brand);color:#fff;font-weight:600">ไปที่แดชบอร์ดผล SDQ</a>
+  </div>
 
   <!-- หน้าบันทึก -->
   <div id="vMain" class="hidden">
@@ -208,7 +225,78 @@ var API = 'https://script.google.com/macros/s/AKfycbwtx6Cj5UBYg9pa8Lryi4zbIwxTQ0
       };
     } });
   }
-  window.google = { script: { run: runner() } };
+  // ไม่เขียนทับ google.accounts (ปุ่มล็อกอิน Google)
+  window.google = window.google || {};
+  window.google.script = { run: runner() };
+})();
+</script>
+<script>
+/* ===== ล็อกอินด้วยอีเมล (Google) — ใช้ร่วมกันทุกหน้าใต้ pcshspt-st.github.io ===== */
+const GAUTH = (function () {
+  const KEY = 'pc_gid';
+  let ready = null, onSignIn = null, waiters = [];
+  function get() {
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && o.t && o.exp * 1000 > Date.now() + 90000 ? o : null; }
+    catch (e) { return null; }
+  }
+  function decode(t) {
+    const p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(p))));
+  }
+  function onCred(r) {
+    let o;
+    try { const p = decode(r.credential); o = { t: r.credential, exp: p.exp, email: p.email, name: p.name || '' }; } catch (e) { return; }
+    try { localStorage.setItem(KEY, JSON.stringify(o)); localStorage.setItem('pc_gid_on', '1'); } catch (e) {}
+    const w = waiters; waiters = [];
+    if (w.length) { w.forEach(x => x.res(o.t)); return; }   // ต่ออายุการเข้าสู่ระบบระหว่างใช้งาน
+    if (onSignIn) onSignIn(o);
+  }
+  function load() {
+    return new Promise((res, rej) => {
+      if (window.google && google.accounts && google.accounts.id) return res();
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => res(); s.onerror = () => rej(new Error('โหลดปุ่ม Google ไม่สำเร็จ'));
+      document.head.appendChild(s);
+    });
+  }
+  const api = {
+    get: get,
+    setup(clientId, cb) {
+      onSignIn = cb;
+      if (!clientId) return Promise.resolve(false);
+      ready = ready || load().then(() => {
+        google.accounts.id.initialize({ client_id: clientId, callback: onCred, auto_select: true,
+          cancel_on_tap_outside: true, use_fedcm_for_prompt: true });
+        return true;
+      });
+      return ready;
+    },
+    button(el) {
+      if (ready) ready.then(() => google.accounts.id.renderButton(el,
+        { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'th', width: 280 })).catch(() => {});
+    },
+    prompt() { if (ready) ready.then(() => { try { google.accounts.id.prompt(); } catch (e) {} }).catch(() => {}); },
+    used() { try { return !!localStorage.getItem('pc_gid_on'); } catch (e) { return false; } },
+    /** บัตรล็อกอินที่ยังไม่หมดอายุ (หมดแล้วขอใหม่ให้อัตโนมัติ) */
+    fresh() {
+      const o = get();
+      if (o) return Promise.resolve(o.t);
+      return new Promise((res, rej) => {
+        const w = { res: res };
+        waiters.push(w); api.prompt();
+        setTimeout(() => {
+          const i = waiters.indexOf(w);
+          if (i >= 0) { waiters.splice(i, 1); rej(new Error('หมดเวลาการเข้าสู่ระบบ กรุณากด "ออกจากระบบ" แล้วลงชื่อเข้าใช้ใหม่')); }
+        }, 20000);
+      });
+    },
+    signOut() {
+      try { localStorage.removeItem(KEY); localStorage.removeItem('pc_gid_on'); } catch (e) {}
+      try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+    }
+  };
+  return api;
 })();
 </script>
 <script>
@@ -226,13 +314,15 @@ const Q_SELF = ['ฉันพยายามทำดีต่อผู้อื
  'ฉันคิดก่อนทำ','ฉันเอาของที่ไม่ใช่ของฉันออกไปจากบ้าน โรงเรียน หรือที่อื่น','ฉันเข้ากับผู้ใหญ่ได้ดีกว่าเข้ากับเด็กวัยเดียวกัน','ฉันมีความกลัวหลายเรื่อง ฉันหวาดกลัวง่าย','ฉันทำงานที่ทำอยู่ได้เสร็จ ฉันมีสมาธิดี'];
 
 const $ = id => document.getElementById(id);
-let CODE = '', RECORDER = '', type = 'student', roster = [], init = null, busy = false;
+let CODE = '', RECORDER = '', GMODE = false, type = 'student', roster = [], init = null, busy = false;
 const ssn = { get(k){ try{return sessionStorage.getItem(k)||'';}catch(e){return '';} }, set(k,v){ try{sessionStorage.setItem(k,v);}catch(e){} } };
 const ls = { get(k){ try{return localStorage.getItem(k)||'';}catch(e){return '';} }, set(k,v){ try{localStorage.setItem(k,v);}catch(e){} } };
+/** รหัสที่ส่งให้ระบบ: รหัสห้อง หรือ "G:" + บัตรล็อกอิน Google */
+async function auth(){ return GMODE ? 'G:' + await GAUTH.fresh() : CODE; }
 // ---------- แสดงให้ผู้ใช้เห็นว่าระบบกำลังทำอะไร ----------
 // ข้อความระหว่างรอของแต่ละคำสั่ง (คำสั่งที่ไม่มีในรายการนี้ทำงานเงียบ ๆ); bar = แสดงเฉพาะแถบด้านบน
 const BUSY_LABEL = {
-  getInit: 'กำลังตรวจรหัสและโหลดข้อมูลห้อง…',
+  getInit: 'กำลังตรวจสิทธิ์และโหลดข้อมูลห้อง…',
   getStudentList: 'กำลังโหลดรายชื่อนักเรียนและคำตอบจาก Google Form…',
   getAnswerHistory: { text: 'กำลังโหลดคำตอบเดิม…', bar: true },
   submitAssessment: 'กำลังบันทึกแบบประเมิน…',
@@ -281,26 +371,54 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.remo
 
 // ---------- เข้าสู่ระบบ
 (async function boot(){
+  let h = {};
   try{
-    const h = await call('getHeader');
+    h = await call('getHeader');
     $('hSub').textContent = [h.school, h.term ? 'ภาคเรียนที่ ' + h.term : '', h.year ? 'ปีการศึกษา ' + h.year : ''].filter(Boolean).join(' · ');
   }catch(e){}
+  if (h.clientId){
+    GAUTH.setup(h.clientId, () => loginGoogle())
+      .then(ok => { if (ok){ $('gBox').classList.remove('hidden'); GAUTH.button($('gBtn')); } })
+      .catch(() => {});
+  }
   $('recorder').value = ls.get('sdq_recorder'); $('code').value = ssn.get('sdq_code');
-  if ($('recorder').value && $('code').value) login(); else $('vLogin').classList.remove('hidden');
+  if (h.clientId && GAUTH.get()) return loginGoogle();
+  if ($('recorder').value && $('code').value) return login();
+  showLogin();
+  if (h.clientId && GAUTH.used()) GAUTH.prompt();   // เคยใช้ Google ในเครื่องนี้: ลงชื่อเข้าใช้ให้อัตโนมัติ
 })();
 $('fLogin').addEventListener('submit', ev => { ev.preventDefault(); login(); });
+function showLogin(msg){
+  $('vLogin').classList.remove('hidden');
+  if (msg){ $('loginErr').textContent = msg; $('loginErr').classList.remove('hidden'); }
+}
 
 async function login(){
   $('loginErr').classList.add('hidden');
-  RECORDER = $('recorder').value.trim(); CODE = $('code').value.trim();
-  if (!CODE){ $('vLogin').classList.remove('hidden'); $('loginErr').textContent = 'กรุณากรอกรหัสห้อง'; $('loginErr').classList.remove('hidden'); return; }
-  if (!RECORDER){ $('vLogin').classList.remove('hidden'); $('loginErr').textContent = 'กรุณากรอกชื่อครูผู้บันทึก'; $('loginErr').classList.remove('hidden'); return; }
+  RECORDER = $('recorder').value.trim(); CODE = $('code').value.trim(); GMODE = false;
+  if (!CODE) return showLogin('กรุณากรอกรหัสห้อง');
+  if (!RECORDER) return showLogin('กรุณากรอกชื่อครูผู้บันทึก');
   try{ init = await call('getInit', CODE); }
-  catch(e){ $('vLogin').classList.remove('hidden'); $('loginErr').textContent = e.message; $('loginErr').classList.remove('hidden'); return; }
+  catch(e){ return showLogin(e.message); }
   ls.set('sdq_recorder', RECORDER); ssn.set('sdq_code', CODE);
+  enter();
+}
+
+async function loginGoogle(){
+  $('loginErr').classList.add('hidden');
+  GMODE = true;
+  try{ init = await call('getInit', await auth()); }
+  catch(e){ GMODE = false; return showLogin(e.message); }
+  RECORDER = (init.user && init.user.name) || '';
+  enter();
+}
+
+async function enter(){
   $('vLogin').classList.add('hidden');
-  $('who').innerHTML = esc(init.scope) + ' · ผู้บันทึก: ' + esc(RECORDER) + (BASE_URL ? ` <a href="${esc(BASE_URL)}" target="_blank">ดูผล</a>` : '') + ' <a href="#" id="logout">ออกจากระบบ</a>'; $('who').classList.remove('hidden');
-  $('logout').onclick = ev => { ev.preventDefault(); ssn.set('sdq_code',''); location.reload(); };
+  const me = GMODE ? esc(RECORDER) + ' (' + esc(init.user.email) + ')' : 'ผู้บันทึก: ' + esc(RECORDER);
+  $('who').innerHTML = esc(init.scope) + ' · ' + me + (BASE_URL ? ` <a href="${esc(BASE_URL)}" target="_blank">ดูผล</a>` : '') + ' <a href="#" id="logout">ออกจากระบบ</a>'; $('who').classList.remove('hidden');
+  $('logout').onclick = ev => { ev.preventDefault(); ssn.set('sdq_code',''); if (GMODE) GAUTH.signOut(); location.reload(); };
+  if (!init.rooms.length){ $('vViewScope').textContent = init.scope; $('vView').classList.remove('hidden'); return; }
   if (!init.open){ $('vClosed').classList.remove('hidden'); return; }
   const gOf = r => { const m = String(r).match(/ม\.?\s*(\d+)/); return m ? 'ม.' + m[1] : String(r).split('/')[0]; };
   const grades = [...new Set(init.rooms.map(gOf))];
@@ -331,14 +449,14 @@ async function loadRoster(){
   const room = $('room').value; $('stu').disabled = true;
   if (!room){ roster = []; renderRoster(); return; }
   $('stu').innerHTML = '<option>กำลังโหลดรายชื่อ…</option>';
-  try{ roster = await call('getStudentList', CODE, room); } catch(e){ roster = []; $('stu').innerHTML = '<option>โหลดรายชื่อไม่สำเร็จ</option>'; return; }
+  try{ roster = await call('getStudentList', await auth(), room); } catch(e){ roster = []; $('stu').innerHTML = '<option>โหลดรายชื่อไม่สำเร็จ</option>'; toast(e.message); return; }
   renderRoster();
 }
 function renderRoster(){
   const keep = $('stu').value;
   const mark = s => ['student','teacher','parent'].map(t => ({student:'น',teacher:'ค',parent:'ป'}[t] + (s.done[t] ? '✓' : '·'))).join(' ');
   $('stu').innerHTML = roster.length ? '<option value="">— เลือกนักเรียน —</option>' + roster.map(s =>
-    `<option value="${esc(s.no)}">${s.done[type] ? '✓ ' : '  '}เลขที่ ${esc(s.no)}  ${esc(s.name)}   [${mark(s)}]</option>`).join('') : '<option value="">— เลือกห้องก่อน —</option>';
+    `<option value="${esc(s.no)}">${s.done[type] ? '✓ ' : '  '}เลขที่ ${esc(s.no)}  ${esc(s.name)}   [${mark(s)}]</option>`).join('') : '<option value="">— เลือกห้องก่อน —</option>';
   $('stu').disabled = !roster.length;
   if (roster.some(s => String(s.no) === keep)) $('stu').value = keep;
   const n = roster.filter(s => s.done[type]).length;
@@ -368,7 +486,7 @@ async function loadHistory(s){
   $('hist').classList.add('hidden'); hist = [];
   if (!s || !s.done[type]){ $('histLoading').classList.add('hidden'); return; }
   $('histLoading').classList.remove('hidden');
-  try{ const r = await call('getAnswerHistory', CODE, $('room').value, s.no, type); if (my !== histReq) return; hist = r || []; }
+  try{ const r = await call('getAnswerHistory', await auth(), $('room').value, s.no, type); if (my !== histReq) return; hist = r || []; }
   catch(e){ if (my === histReq){ $('histLoading').textContent = 'โหลดคำตอบเดิมไม่สำเร็จ: ' + e.message; } return; }
   $('histLoading').classList.add('hidden'); $('histLoading').textContent = 'กำลังโหลดคำตอบเดิม…';
   if (!hist.length) return;
@@ -491,12 +609,12 @@ async function save(){
   const a = answers(); const miss = a.map((v,i) => v === null ? i : -1).filter(i => i >= 0);
   miss.forEach(i => $('q'+i).classList.add('missing'));
   if (miss.length) return fail(`ยังไม่ได้ตอบ ${miss.length} ข้อ (ข้อ ${miss.map(i=>i+1).join(', ')})`, $('q'+miss[0]));
-  const p = { type, room: $('room').value, no: $('stu').value, answers: a, overall: $('overall').value, back: getBack(),
-    code: CODE, recorder: RECORDER,
-    raterName: type === 'teacher' ? $('tname').value.trim() : type === 'parent' ? $('pname').value.trim() : '',
-    relation: type === 'parent' ? $('prel').value : '' };
   busy = true; const b = $('btnSave'); b.disabled = true; b.innerHTML = '<span class="spin"></span>กำลังบันทึก…';
   try{
+    const p = { type, room: $('room').value, no: $('stu').value, answers: a, overall: $('overall').value, back: getBack(),
+      code: await auth(), recorder: RECORDER,
+      raterName: type === 'teacher' ? $('tname').value.trim() : type === 'parent' ? $('pname').value.trim() : '',
+      relation: type === 'parent' ? $('prel').value : '' };
     const r = await call('submitAssessment', p);
     const s = roster.find(x => String(x.no) === String(p.no)); if (s) s.done[type] = true;
     toast(`บันทึกแล้ว: ${r.name} (${TYPE_NAME[type]})`);
