@@ -170,7 +170,7 @@
       <div class="quick">
         <div class="box">
           <label class="f" for="quick">พิมพ์ตัวเลขเรียงข้อ 1–25 รวดเดียว (หรือคลิกเลือกทีละข้อด้านล่าง)</label>
-          <input id="quick" maxlength="25" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0120102...">
+          <input id="quick" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="0120102...">
         </div>
         <div class="legend"><kbd>0</kbd>ไม่จริง &nbsp; <kbd>1</kbd>ค่อนข้างจริง &nbsp; <kbd>2</kbd>จริงแน่นอน &nbsp; <kbd>-</kbd>ข้าม</div>
       </div>
@@ -583,7 +583,7 @@ function setAnswers(a){
 function quickFromAnswers(a){ let s = a.map(v => v === null ? '-' : String(v)).join(''); return s.replace(/-+$/,''); }
 
 $('quick').addEventListener('input', () => {
-  const clean = $('quick').value.replace(/[^012\-]/g, '').slice(0,25);
+  const clean = $('quick').value.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/[^012\-]/g, '').slice(0,25);
   if (clean !== $('quick').value) $('quick').value = clean;
   setAnswers(Array.from({length:25}, (_,i) => /[012]/.test(clean[i] || '') ? Number(clean[i]) : null));
 });
