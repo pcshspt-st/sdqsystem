@@ -92,6 +92,7 @@
   #advLine:empty{display:none}
   body.formView #vMain > :not(.toolbar):not(#formCard){display:none !important}
   body.formView #btnFormView{background:var(--brand);color:#fff}
+  body.formView #seg{display:none !important}
   .fs{max-width:820px;margin:0 auto;color:#000;font-size:16px}
   .fs .t1{text-align:center;font-weight:700;font-size:19px;line-height:1.5}
   .fs .meta{text-align:center;margin:8px 0 2px;line-height:1.9}
@@ -153,6 +154,14 @@
   #busyBox .bn{font-size:13px;color:#fcd34d;display:none}
   @media print{#busyTop,#busyBox{display:none !important}}
 
+
+  /* ---- แบบสรุปเทียบ 3 ฝ่าย (หน้าเดียว) ---- */
+  .fs table.t3{font-size:14px;table-layout:fixed}
+  .fs table.t3 th,.fs table.t3 td{padding:4px 3px}
+  .fs table.t3 td.lb{padding-left:6px}
+  .fs table.t3 th.g{background:#d9e2ec}
+  .fs table.t3 .sepL{border-left:2px solid #000}
+  @media print{ body.printForm .fs table.t3{font-size:12.5px} body.printForm .fs table.t3 th, body.printForm .fs table.t3 td{padding:2px 2px} }
   /* ---- แท็บผลคัดกรองซึมเศร้า / ความเสี่ยงฆ่าตัวตาย ---- */
   #tabs button.on{background:#5b2a86;color:#fff}
   #depView{display:none}
@@ -277,7 +286,9 @@
 
     <div class="card" id="formCard">
       <h2>แบบสรุปผลการประเมิน SDQ (ตามระบบการดูแลช่วยเหลือนักเรียน)</h2>
-      <div class="note noprint" style="margin:-6px 0 12px">ใช้ห้อง/ระดับชั้นและฉบับที่เลือกด้านบน — กดปุ่ม "พิมพ์แบบสรุป" เพื่อพิมพ์เฉพาะหน้านี้</div>
+      <div class="noprint" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px">
+        <span class="note" style="margin:0">ใช้ห้อง/ระดับชั้นที่เลือกด้านบน — กด "พิมพ์แบบสรุป" เพื่อพิมพ์เฉพาะหน้านี้</span>
+      </div>
       <div class="fs" id="formSheet"></div>
     </div>
   </div>
@@ -519,7 +530,43 @@ function signFormHtml(adv){
   return h + row([sbox(dep.name, dep.title || 'รองผู้อำนวยการกลุ่มบริหารกิจการนักเรียนและหอพัก'),
                   sbox(dir.name, dir.title || 'ผู้อำนวยการโรงเรียน')]);
 }
+// ---------- แบบสรุปเทียบ 3 ฝ่ายในหน้าเดียว
+const FORM_MODE = 'all3';   // แบบสรุปเทียบ นร. · ครู · ผปค. · รวม 3 ฝ่าย ในหน้าเดียว (ไม่ใช้แบบรายฉบับ)
+function renderForm3(adv){
+  const P = pool();
+  const SRC = [['student','นักเรียน'],['teacher','ครู'],['parent','ผู้ปกครอง'],['combined','รวม 3 ฝ่าย']];
+  const done = {}; SRC.forEach(([k]) => { done[k] = P.filter(s => s.res[k]); });
+  const cnt = (sr, key, l) => done[sr].filter(s => s.res[sr].levels[key] === l).length;
+  const cls = room ? room.replace(/^ม\./, 'มัธยมศึกษาปีที่ ') : grade ? grade.replace(/^ม\./, 'มัธยมศึกษาปีที่ ') : 'ทุกระดับชั้น';
+  const v = x => x ? esc(x) : '&nbsp;'.repeat(16);
+  const rows = [['emo','๑. อารมณ์'],['con','๒. ความประพฤติ'],['hyp','๓. ไม่อยู่นิ่ง'],['peer','๔. สัมพันธภาพกับเพื่อน']];
+  const sep = i => i ? ' class="sepL"' : '';
+  let h = `<div class="t1">สรุปผลการประเมินพฤติกรรมนักเรียน (SDQ)<br>ตามระบบการดูแลช่วยเหลือนักเรียน</div>
+    <div class="meta">ชั้น <b>${esc(cls)}</b> &nbsp; ปีการศึกษา <b>${v(D.year)}</b><br>
+    โรงเรียน <b>${v(D.school)}</b> &nbsp; อำเภอ <b>${v(D.district)}</b> &nbsp; จังหวัด <b>${v(D.province)}</b>` +
+    (D.agency ? `<br>${esc(D.agency)}` : '') + `</div>
+    <div class="src">เปรียบเทียบผลการประเมิน นักเรียน · ครู · ผู้ปกครอง และรวม 3 ฝ่าย · นักเรียนทั้งหมด ${P.length} คน${dorm ? ' · หอพัก' + esc(dorm) : ''}</div>`;
+  h += `<table class="t3"><colgroup><col style="width:19%">${'<col>'.repeat(12)}</colgroup>
+    <tr><th rowspan="2">การประเมินรายด้าน</th>` + SRC.map(([k, l], i) => `<th colspan="3" class="g${i ? ' sepL' : ''}">${l}<br><span style="font-weight:400">(มีผล ${done[k].length} คน)</span></th>`).join('') + '</tr><tr>' +
+    SRC.map((x, i) => `<th${sep(i)}>ปกติ</th><th>เสี่ยง</th><th>มีปัญหา</th>`).join('') + '</tr>';
+  rows.forEach(([key, l]) => {
+    h += `<tr><td class="lb">${l}</td>` + SRC.map(([sr], i) => LV.map((x, j) => `<td${j === 0 ? sep(i) : ''}>${done[sr].length ? cnt(sr, key, x) : '-'}</td>`).join('')).join('') + '</tr>';
+  });
+  h += `<tr><td class="lb bold">ภาพรวมทั้ง ๔ ด้าน</td>` + SRC.map(([sr], i) => LV.map((x, j) => `<td class="bold"${j === 0 && i ? ' style="border-left:2px solid #000"' : ''}>${done[sr].length ? cnt(sr, 'total', x) : '-'}</td>`).join('')).join('') + '</tr>';
+  h += `<tr><td class="lb bold">ร้อยละของภาพรวม ๔ ด้าน</td>` + SRC.map(([sr], i) => LV.map((x, j) => { const n = done[sr].length;
+    return `<td class="bold"${j === 0 && i ? ' style="border-left:2px solid #000"' : ''}>${n ? (cnt(sr, 'total', x) / n * 100).toFixed(2) : '-'}</td>`; }).join('')).join('') + '</tr></table>';
+  h += `<table class="t3"><colgroup><col style="width:19%">${'<col>'.repeat(8)}</colgroup>
+    <tr><th rowspan="2">ด้านสัมพันธภาพทางสังคม</th>` + SRC.map(([k, l], i) => `<th colspan="2" class="g${i ? ' sepL' : ''}">${l}</th>`).join('') + '</tr><tr>' +
+    SRC.map((x, i) => `<th${sep(i)}>มีจุดแข็ง</th><th>ไม่มีจุดแข็ง</th>`).join('') + '</tr><tr><td class="lb bold">จำนวน (คน)</td>' +
+    SRC.map(([sr], i) => { const n = done[sr].length, st = done[sr].filter(s => s.res[sr].levels.pro === 'มีจุดแข็ง').length;
+      return `<td${sep(i)}>${n ? st : '-'}</td><td>${n ? n - st : '-'}</td>`; }).join('') + '</tr></table>';
+  h += `<div class="fn">หมายเหตุ: ผลรวม 3 ฝ่ายคิดเฉพาะนักเรียนที่มีผลครบทั้ง 3 ฉบับ · ร้อยละคิดจากจำนวนนักเรียนที่มีผลในแต่ละฉบับ</div>`;
+  h += signFormHtml(adv);
+  $('formSheet').innerHTML = h;
+}
+
 function renderForm(adv){
+  if (FORM_MODE === 'all3') return renderForm3(adv);
   const P = pool(), done = P.filter(s => s.res[src]), N = done.length;
   const cnt = (k, l) => done.filter(s => s.res[src].levels[k] === l).length;
   const cls = room ? room.replace(/^ม\./, 'มัธยมศึกษาปีที่ ') : grade ? grade.replace(/^ม\./, 'มัธยมศึกษาปีที่ ') : 'ทุกระดับชั้น';
