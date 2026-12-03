@@ -152,6 +152,25 @@
   #busyBox .bm{font-size:13px;opacity:.75}
   #busyBox .bn{font-size:13px;color:#fcd34d;display:none}
   @media print{#busyTop,#busyBox{display:none !important}}
+
+  /* ---- แท็บผลคัดกรองซึมเศร้า / ความเสี่ยงฆ่าตัวตาย ---- */
+  #tabs button.on{background:#5b2a86;color:#fff}
+  #depView{display:none}
+  body.tabDep #depView{display:block}
+  body.tabDep #vMain > :not(.toolbar):not(#advLine):not(#depView){display:none !important}
+  body.tabDep #seg, body.tabDep #btnFormView, body.tabDep #btnPrintForm{display:none !important}
+  .D-ปกติ{background:var(--n-soft);color:var(--n)}
+  .D-เล็กน้อย{background:#fff8e1;color:#6b5300}
+  .D-ปานกลาง{background:#ffe0b2;color:#7a3e00}
+  .D-มาก{background:var(--p-soft);color:var(--p)}
+  .D-รุนแรง{background:#842029;color:#fff}
+  .D-เสี่ยง,.D-ใช่{background:var(--p-soft);color:var(--p)}
+  .depwarn{background:#f6effc;border:1px solid #dccbef;color:#4a2470;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+  .kpi.alert .v{color:var(--p)}
+  tr.urgent td{background:#fff5f5}
+  .dep-miss{columns:3 220px;margin:0;padding-left:18px;font-size:14px}
+  .items td.a{white-space:nowrap}
+  @media print{ body.tabDep .depwarn{border:1px solid #999} }
 </style>
 </head>
 <body>
@@ -180,6 +199,7 @@
 
   <div id="vMain" class="hidden">
     <div class="toolbar">
+      <div class="seg hidden" id="tabs"><button data-tab="sdq" class="on">ผล SDQ</button><button data-tab="dep">คัดกรองซึมเศร้า / เสี่ยงฆ่าตัวตาย</button></div>
       <select id="grade"></select>
       <select id="room"></select>
       <select id="dorm"></select>
@@ -230,6 +250,27 @@
     <div class="card">
       <h2>ติดตามแบบประเมินที่ยังไม่มีผล</h2>
       <div class="pending" id="pending"></div>
+    </div>
+
+    <div id="depView">
+      <div class="depwarn"><b>ข้อมูลอ่อนไหวมาก</b> — ผลคัดกรองภาวะซึมเศร้าและความเสี่ยงฆ่าตัวตายใช้เพื่อดูแลช่วยเหลือนักเรียนเท่านั้น ห้ามเผยแพร่หรือส่งต่อผู้ไม่เกี่ยวข้อง
+        นักเรียนที่ตอบว่า <b>คิดอยากตายใน 1 เดือน</b> หรือ <b>เคยพยายามฆ่าตัวตาย</b> ควรได้พูดคุยกับครูที่ปรึกษา/ครูแนะแนวโดยเร็ว และส่งต่อผู้เชี่ยวชาญตามระบบ <span id="depStamp"></span></div>
+      <div class="kpis" id="depKpis"></div>
+      <div class="grid2">
+        <div class="card"><h2 id="depTitle">ระดับภาวะซึมเศร้า</h2><div class="tw"><table id="depSum"></table></div><div class="note" id="depNote"></div></div>
+        <div class="card"><h2>ความเสี่ยงฆ่าตัวตาย</h2><div class="tw"><table id="depRisk"></table></div>
+          <div class="note">ผลคัดกรองเสี่ยง = ตอบข้อ 9 (คิดว่าถ้าตายไปเสียจะดีกว่า/คิดทำร้ายตัวเอง) หรือตอบ "ใช่" ในข้อความคิดอยากตาย/ประวัติพยายามฆ่าตัวตาย ตามไฟล์ผลคัดกรอง</div></div>
+      </div>
+      <div class="card" id="depRooms"><h2>เปรียบเทียบรายห้อง</h2><div class="tw"><table id="depRoomTbl"></table></div></div>
+      <div class="card">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <h2 style="margin:0" id="depListTitle">นักเรียนที่ควรได้รับการดูแล</h2><div class="sp"></div>
+          <label class="noprint" style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="depAll" style="width:auto"> แสดงนักเรียนทุกคน</label>
+        </div>
+        <div class="tw"><table id="depList"></table></div>
+        <div class="note noprint">เรียงตามความเร่งด่วน · คลิกชื่อนักเรียนเพื่อดูคำตอบรายข้อคู่กับผล SDQ</div>
+      </div>
+      <div class="card"><h2 id="depMissTitle">ยังไม่มีผลคัดกรอง</h2><ul class="dep-miss" id="depMissing"></ul></div>
     </div>
 
     <div class="card sign" id="sign"></div>
@@ -438,6 +479,8 @@ async function login(pw, g){
     $('dorm').innerHTML = '<option value="">ทุกหอพัก</option>' + dorms.map(d => `<option>${esc(d)}</option>`).join('');
     $('dorm').classList.toggle('hidden', !dorms.length);
     $('dorm').value = dorms.indexOf(dorm) >= 0 ? dorm : ''; dorm = $('dorm').value;
+    $('tabs').classList.toggle('hidden', !(D.dep && D.dep.count));
+    if (!(D.dep && D.dep.count)) setTab('sdq');
     render();
   }catch(e){
     $('vLoading').classList.add('hidden'); $('vLogin').classList.remove('hidden');
@@ -606,6 +649,7 @@ function render(){
   }
   renderList();
   renderPending();
+  renderDep();
 }
 
 function renderList(){
@@ -638,6 +682,97 @@ function renderPending(){
   }).join('');
 }
 
+// ---------- แท็บผลคัดกรองซึมเศร้า / ความเสี่ยงฆ่าตัวตาย
+const DLV = ['ปกติ','เล็กน้อย','ปานกลาง','มาก','รุนแรง'];
+const DCOL = {'ปกติ':'#4f9d6e','เล็กน้อย':'#e9c46a','ปานกลาง':'#e08a3a','มาก':'#d0574a','รุนแรง':'#842029'};
+const dchip = (v, alt) => v ? `<span class="chip D-${esc(v)}">${esc(alt || v)}</span>` : '<span class="L-none">—</span>';
+const yes = v => String(v || '').trim() === 'ใช่';
+const risky = d => /เสี่ยง/.test(d.suicide || '');
+function setTab(t){
+  document.body.classList.toggle('tabDep', t === 'dep');
+  if (t === 'dep' && document.body.classList.contains('formView')) $('btnFormView').click();
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+}
+$('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b){ setTab(b.dataset.tab); window.scrollTo(0, 0); } });
+$('depAll').addEventListener('change', renderDep);
+function depSev(d){ return (yes(d.wish) ? 1000 : 0) + (yes(d.attempt) ? 500 : 0) + (risky(d) ? 200 : 0) + DLV.indexOf(d.level) * 10 + (Number(d.score) || 0) / 100; }
+function depFlag(d){ return DLV.indexOf(d.level) >= 2 || risky(d) || yes(d.wish) || yes(d.attempt); }
+function sdqBrief(s){
+  const x = s.res.combined || s.res.student || s.res.teacher || s.res.parent;
+  if (!x) return '<span class="L-none">—</span>';
+  const which = s.res.combined ? 'รวม' : s.res.student ? 'นร.' : s.res.teacher ? 'ครู' : 'ผป.';
+  return chip(x.levels.total) + ` <small class="muted">${which} ${x.scores.total}</small>`;
+}
+function renderDep(){
+  if (!D.dep || !D.dep.count) return;
+  const P = pool(), H = P.filter(s => s.dep), N = H.length;
+  const n = f => H.filter(s => f(s.dep)).length;
+  $('depStamp').textContent = D.dep.importedAt ? '(นำเข้าข้อมูลเมื่อ ' + D.dep.importedAt + ')' : '';
+  const where = room ? 'ห้อง ' + room : grade ? grade : 'ทั้งโรงเรียน';
+  const k = [['มีผลคัดกรอง', N, P.length, ''],
+    ['ซึมเศร้าปานกลางขึ้นไป', n(d => DLV.indexOf(d.level) >= 2), N, 'alert'],
+    ['คัดกรองเสี่ยงฆ่าตัวตาย', n(risky), N, 'alert'],
+    ['คิดอยากตายใน 1 เดือน', n(d => yes(d.wish)), N, 'alert'],
+    ['เคยพยายามฆ่าตัวตาย', n(d => yes(d.attempt)), N, 'alert']];
+  $('depKpis').innerHTML = k.map(([l,v,d,c]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v} <small>/ ${d}</small></div><div class="track"><i style="width:${pct(v,d)}%;${c ? 'background:#c0392b' : ''}"></i></div></div>`).join('');
+  $('depTitle').textContent = 'ระดับภาวะซึมเศร้า · ' + where + (dorm ? ' · หอพัก' + dorm : '');
+  $('depSum').innerHTML = '<tr><th>ระดับ</th><th class="c">จำนวน (คน)</th><th class="c">ร้อยละ</th><th style="width:40%"></th></tr>' +
+    DLV.map(l => { const c = n(d => d.level === l); return `<tr><td>${dchip(l)}</td><td class="num">${c}</td><td class="num">${pct(c, N)}</td>` +
+      `<td><div style="height:10px;border-radius:6px;background:#eef1f4;overflow:hidden"><i style="display:block;height:100%;width:${pct(c, N)}%;background:${DCOL[l]}"></i></div></td></tr>`; }).join('') +
+    `<tr><td><b>รวม</b></td><td class="num"><b>${N}</b></td><td class="num">100</td><td></td></tr>`;
+  $('depNote').textContent = `คิดจากนักเรียนที่มีผลคัดกรอง ${N} คน จากทั้งหมด ${P.length} คน · คะแนน 9 ข้อ: ไม่มีเลย 0 · มีบางวัน 1 · มากกว่า 7 วัน 2 · แทบทุกวัน 3`;
+  $('depRisk').innerHTML = '<tr><th>รายการ</th><th class="c">ใช่ / เสี่ยง (คน)</th><th class="c">ร้อยละ</th></tr>' +
+    [['ผลคัดกรองเสี่ยงฆ่าตัวตาย', risky], ['ข้อ 9: คิดว่าถ้าตายไปเสียจะดีกว่า / คิดทำร้ายตัวเอง (ตอบตั้งแต่ "มีบางวัน")', d => d.items[8] && d.items[8] !== 'ไม่มีเลย'],
+     ['คิดอยากตาย/ไม่อยากมีชีวิตอยู่ ใน 1 เดือนที่ผ่านมา', d => yes(d.wish)], ['เคยพยายามฆ่าตัวตาย (ตลอดชีวิต)', d => yes(d.attempt)],
+     ['สูบบุหรี่', d => d.smoke && !/^ไม่/.test(d.smoke)], ['ดื่มสุรา', d => d.alcohol && !/^ไม่/.test(d.alcohol)]]
+    .map(([l, f]) => { const c = n(f); return `<tr><td>${l}</td><td class="num">${c ? `<span class="chip D-เสี่ยง">${c}</span>` : 0}</td><td class="num">${pct(c, N)}</td></tr>`; }).join('');
+  // เปรียบเทียบรายห้อง
+  $('depRooms').classList.toggle('hidden', !!room);
+  if (!room){
+    let r = '<tr><th>ห้อง</th><th class="c">นักเรียน</th><th class="c">มีผล</th>' + DLV.map(l => `<th class="c">${l}</th>`).join('') +
+      '<th class="c">เสี่ยงฆ่าตัวตาย</th><th class="c">คิดอยากตาย 1 เดือน</th><th class="c">เคยพยายาม</th></tr>';
+    D.rooms.filter(rm => !grade || gradeOf(rm) === grade).forEach(rm => {
+      const RS = D.students.filter(s => s.room === rm && (!dorm || s.dorm === dorm)), RD = RS.filter(s => s.dep);
+      if (!RS.length) return;
+      const c = f => RD.filter(s => f(s.dep)).length, red = v => v ? `<span class="chip D-เสี่ยง">${v}</span>` : '0';
+      r += `<tr><td><b>${esc(rm)}</b></td><td class="num">${RS.length}</td><td class="num">${RD.length}</td>` +
+        DLV.map((l, i) => { const v = c(d => d.level === l); return `<td class="num">${i >= 2 && v ? dchip(l, v) : v}</td>`; }).join('') +
+        `<td class="num">${red(c(risky))}</td><td class="num">${red(c(d => yes(d.wish)))}</td><td class="num">${red(c(d => yes(d.attempt)))}</td></tr>`;
+    });
+    $('depRoomTbl').innerHTML = r;
+  }
+  // รายชื่อ
+  const all = $('depAll').checked;
+  let rows = all ? H.slice() : H.filter(s => depFlag(s.dep));
+  rows.sort((a, b) => all ? (a.room.localeCompare(b.room, 'th', {numeric:true}) || a.no - b.no)
+    : (depSev(b.dep) - depSev(a.dep) || a.room.localeCompare(b.room, 'th', {numeric:true}) || a.no - b.no));
+  $('depListTitle').textContent = (all ? 'ผลคัดกรองรายบุคคล' : 'นักเรียนที่ควรได้รับการดูแล (ซึมเศร้าปานกลางขึ้นไป หรือมีความเสี่ยงฆ่าตัวตาย)') + ' · ' + rows.length + ' คน';
+  let h = '<tr><th>ห้อง</th><th class="c">เลขที่</th><th>ชื่อ-สกุล</th><th>หอพัก</th><th class="c">ภาวะซึมเศร้า</th><th class="c">คัดกรองฆ่าตัวตาย</th><th class="c">คิดอยากตาย 1 เดือน</th><th class="c">เคยพยายาม</th><th class="c">SDQ รวม 4 ด้าน</th></tr>';
+  if (!rows.length) h += '<tr><td colspan="9" class="muted" style="text-align:center;padding:18px">ไม่มีนักเรียนในกลุ่มนี้</td></tr>';
+  rows.forEach(s => { const d = s.dep;
+    h += `<tr class="click${yes(d.wish) || yes(d.attempt) ? ' urgent' : ''}" data-i="${D.students.indexOf(s)}"><td>${esc(s.room)}</td><td class="num">${esc(s.no)}</td><td>${esc(s.name)}</td><td>${esc(s.dorm)}</td>` +
+      `<td class="c">${dchip(d.level)} <small class="muted">${d.score === '' ? '' : d.score}</small></td><td class="c">${risky(d) ? dchip('เสี่ยง') : '<span class="L-none">—</span>'}</td>` +
+      `<td class="c">${yes(d.wish) ? dchip('ใช่') : '<span class="L-none">ไม่</span>'}</td><td class="c">${yes(d.attempt) ? dchip('ใช่') : '<span class="L-none">ไม่</span>'}</td><td class="c">${sdqBrief(s)}</td></tr>`; });
+  $('depList').innerHTML = h;
+  const miss = P.filter(s => !s.dep);
+  $('depMissTitle').textContent = 'ยังไม่มีผลคัดกรอง (' + miss.length + ' คน)';
+  $('depMissing').innerHTML = miss.length ? miss.map(s => `<li>${esc(s.room)} เลขที่ ${esc(s.no)} ${esc(s.name)}</li>`).join('') : '<li style="list-style:none" class="muted">ครบแล้ว</li>';
+}
+$('depList').addEventListener('click', ev => { const tr = ev.target.closest('tr[data-i]'); if (tr) detail(D.students[tr.dataset.i]); });
+function depDetailHtml(s){
+  const d = s.dep; if (!d) return '';
+  let h = `<h3 style="font-size:16px;margin:18px 0 6px;color:#5b2a86">ผลคัดกรองภาวะซึมเศร้า / ความเสี่ยงฆ่าตัวตาย</h3>
+    <div style="font-size:14px;margin-bottom:8px">ภาวะซึมเศร้า ${dchip(d.level)} คะแนน <b>${d.score === '' ? '—' : d.score}</b> / 27 · คัดกรองฆ่าตัวตาย ${risky(d) ? dchip('เสี่ยง') : 'ไม่เสี่ยง'}
+    ${d.smoke ? ' · บุหรี่: ' + esc(d.smoke) : ''}${d.alcohol ? ' · สุรา: ' + esc(d.alcohol) : ''}</div>
+    <div class="tw"><table class="items"><tr><th>ข้อคำถาม (2 สัปดาห์ที่ผ่านมา)</th><th class="c">คำตอบ</th></tr>`;
+  (D.dep.items || []).forEach((q, i) => { const a = d.items[i] || '';
+    const hi = a && a !== 'ไม่มีเลย' && (i === 8 || a === 'มีแทบทุกวัน');
+    h += `<tr><td>${i + 1}. ${esc(q)}</td><td class="c a">${a ? (hi ? dchip('เสี่ยง', a) : esc(a)) : '—'}</td></tr>`; });
+  h += `<tr><td>${esc(D.dep.wishQ)}</td><td class="c a">${yes(d.wish) ? dchip('ใช่') : esc(d.wish || '—')}</td></tr>
+    <tr><td>${esc(D.dep.attemptQ)}</td><td class="c a">${yes(d.attempt) ? dchip('ใช่') : esc(d.attempt || '—')}</td></tr></table></div>`;
+  return h;
+}
+
 function detail(s){
   $('dlgTitle').textContent = `${s.name} · ${s.room} เลขที่ ${s.no}${s.dorm ? ' · หอพัก' + s.dorm : ''}`;
   const keys = ['emo','con','hyp','peer','total','pro','impact'];
@@ -650,6 +785,8 @@ function detail(s){
   TYPES.forEach(t => { const x = s.res[t];
     h += `<div style="margin:4px 0"><b>${SRC_LABEL[t]}:</b> ${x ? `${esc(x.rater)}${x.relation && t==='parent' ? ' (' + esc(x.relation) + ')' : ''} · ${esc(x.ts)} · ความเห็นโดยรวม: <b>${esc(x.overall || '—')}</b>${x.back && x.back.duration ? ' · เป็นมา ' + esc(x.back.duration) : ''}` : '<span class="muted">ยังไม่มีผล</span>'}</div>`; });
   h += '</div>';
+  const dh = depDetailHtml(s);
+  if (dh && document.body.classList.contains('tabDep')) h = dh.replace('margin:18px 0 6px', 'margin:0 0 6px') + '<h3 style="font-size:16px;margin:18px 0 6px;color:var(--brand)">ผล SDQ</h3>' + h; else h += dh;
   $('dlgBody').innerHTML = h;
   $('dlg').showModal();
 }
