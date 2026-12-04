@@ -104,49 +104,44 @@
   #busyBox .bm{font-size:13px;opacity:.75}
   #busyBox .bn{font-size:13px;color:#fcd34d;display:none}
   @media print{#busyTop,#busyBox{display:none !important}}
-  /* ===== ธีม DD-CARE: ป๊อปแคนดี้ (เฉพาะหน้าจอ ตอนพิมพ์ใช้หน้าตาเดิม) ===== */
+  /* ===== ธีม DD-CARE: สายรุ้งสดใส · SDQ บันทึก (เฉพาะหน้าจอ ตอนพิมพ์ใช้หน้าตาเดิม) ===== */
   @media screen{
-    :root{--bg:#FFF5E6;--ink:#1A1033;--muted:#4F4560;--line:#E2D6C4;--brand:#1A1033;--brand-2:#1A1033;--brand-soft:#FFE0EA;--pink:#C6F35A;--dd-bd:3px solid #1A1033}
-    html,body{font-family:'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif}
-    header.top{background:var(--bg);color:var(--ink);padding:20px 16px 4px}
-    header.top .in{background:var(--pink);border:var(--dd-bd);border-radius:26px;box-shadow:6px 6px 0 var(--ink);padding:18px 22px}
+    :root{--ink:#0B2A4A;--muted:#4A5878;--line:#DCEBF5;--bgA:#F4FBFF;--soft:#EAF6FD;--sh:0 8px 24px rgba(11,42,74,.10);--sys:#B5EAD7;--bg:#F4FBFF;--brand:#0B2A4A;--brand-2:#0B2A4A;--brand-soft:#EAF6FD}
+    html,body{font-family:'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif;background:var(--bgA);color:var(--ink)}
+    header.top{background:var(--bgA);color:var(--ink);padding:18px 16px 4px}
+    header.top .in{background:radial-gradient(circle at 100% 0,#FFD84D 0 58px,transparent 59px),radial-gradient(circle at 100% 100%,#7EE2C4 0 40px,transparent 41px),radial-gradient(circle at calc(100% - 92px) 26px,#FF8FB8 0 12px,transparent 13px),var(--sys);border-radius:26px;box-shadow:var(--sh);padding:20px 22px}
     header.top h1{font-family:Mitr,'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:26px;line-height:1.25}
-    header.top h1::before{content:'DD-CARE';display:block;width:max-content;font-size:12px;font-weight:600;padding:1px 10px;border-radius:9px;background:#FFD23F;border:2px solid var(--ink);margin-bottom:6px}
+    header.top h1::before{content:'DD-CARE';display:block;width:max-content;font-size:12px;font-weight:600;padding:2px 12px;border-radius:999px;background:#FFD84D;color:#0B2A4A;margin-bottom:6px}
     header.top .sub{opacity:1;font-weight:500}
-    header.top .who{opacity:1;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6px 12px}
+    header.top .who{opacity:1;background:#fff;border-radius:14px;padding:6px 12px}
     header.top .who a{color:var(--ink);font-weight:700}
-    .card{border:var(--dd-bd);border-radius:22px}
-    .card h2{font-family:Mitr,'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:19px;color:var(--ink)}
-    label.f{color:var(--ink);font-weight:700}
-    select,input{border:2px solid var(--ink);border-radius:12px}
-    select:focus,input:focus{outline:3px solid var(--pink);border-color:var(--ink)}
-    .seg{background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:4px;gap:4px}
-    .seg button{border:2px solid transparent}
-    .seg button.on{background:var(--pink);color:var(--ink);border-color:var(--ink);box-shadow:none}
-    #quick{background:var(--bg)}
-    .legend kbd{border:2px solid var(--ink)}
-    .q{border-bottom:2px dotted var(--line)}
-    .q .n{flex-basis:30px;height:30px;border-radius:9px;background:var(--bg);border:2px dashed #6B5E7A;color:var(--muted)}
-    .q.answered .n{background:#6ED3FF;color:var(--ink);border:2px solid var(--ink)}
-    .q.missing .n{background:#b42318;color:#fff;border:2px solid var(--ink)}
-    .opts label{border:2px solid var(--ink);border-radius:9px;color:var(--ink);font-weight:700}
-    .opts input:checked + label{background:var(--ink);border-color:var(--ink);color:#fff}
-    .opts input:focus-visible + label{outline:3px solid var(--pink)}
-    .bar{border-top:var(--dd-bd);box-shadow:none}
-    .prog .track{height:12px;background:var(--bg);border:2px solid var(--ink)}
-    .prog .fill{background:#1A1033}
-    button.btn{background:var(--pink);color:var(--ink);border:var(--dd-bd);border-radius:14px;box-shadow:4px 4px 0 var(--ink);font-weight:700}
-    button.btn:disabled{background:#EEE7DC;color:#5C5368;box-shadow:none}
-    .spin{border-color:rgba(26,16,51,.3);border-top-color:var(--ink)}
-    .alert.info{background:#FFF1C2;color:var(--ink);border:2px solid var(--ink)}
-    .alert.err{border:2px solid #b42318}
-    .hist{border:2px solid var(--ink);background:var(--bg)}
+    .card{border:0;border-radius:24px;box-shadow:var(--sh)}
+    .card h2{font-family:Mitr,'IBM Plex Sans Thai',sans-serif;font-weight:500;font-size:19px;color:#0B4F8A}
+    label.f{color:var(--ink);font-weight:600}
+    select,input{border:2px solid var(--line);border-radius:14px}
+    select:focus,input:focus{outline:3px solid var(--sys);border-color:var(--sys)}
+    .seg{background:var(--soft);border:0;border-radius:14px;padding:4px;gap:4px}
+    .seg button.on{background:var(--sys);color:var(--ink);box-shadow:0 2px 6px rgba(11,42,74,.12)}
+    #quick{background:var(--soft)}
+    .q{border-bottom:1px solid var(--line)}
+    .q .n{flex-basis:30px;height:30px;border-radius:50%;background:var(--soft);border:0;color:var(--muted)}
+    .q.answered .n{background:var(--sys);color:var(--ink)}
+    .q.missing .n{background:#b42318;color:#fff}
+    .opts label{border:2px solid var(--line);border-radius:12px;color:var(--ink);font-weight:600}
+    .opts input:checked + label{background:#0B4F8A;border-color:#0B4F8A;color:#fff}
+    .opts input:focus-visible + label{outline:3px solid var(--sys)}
+    .bar{border-top:0;box-shadow:0 -6px 20px rgba(11,42,74,.10)}
+    .prog .track{height:10px;background:var(--soft);border:0}
+    .prog .fill{background:#3FB8F2}
+    button.btn{background:var(--sys);color:var(--ink);border:0;border-radius:16px;box-shadow:0 4px 12px rgba(11,42,74,.15);font-weight:700}
+    button.btn:disabled{background:#E3EAF0;color:#6B7890;box-shadow:none}
+    .spin{border-color:rgba(11,42,74,.25);border-top-color:var(--ink)}
+    .alert.info{background:#FFF6CC;color:var(--ink);border:0}
+    .hist{border:0;background:var(--soft);border-radius:16px}
     .hist .hd b{color:var(--ink)}
-    .hist .src{background:#E3F6FF;color:var(--ink)}
-    .btn-sm{border:2px solid var(--ink);color:var(--ink);border-radius:10px}
-    .editing{background:#FFF1C2;border:2px dashed var(--ink);color:var(--ink)}
-    .toast{background:var(--ink);border-radius:14px}
-    .or::before,.or::after{border-top:2px dotted var(--line)}
+    .btn-sm{border:2px solid var(--line);color:var(--ink);border-radius:12px}
+    .editing{background:#FFF6CC;border:2px dashed #FFB066;color:var(--ink)}
+    .toast{background:var(--ink);border-radius:16px}
   }
 </style>
 </head>
