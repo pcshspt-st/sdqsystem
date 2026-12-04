@@ -8,6 +8,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --muted:#5d6b7a; --line:#dde3ea;
@@ -103,6 +104,50 @@
   #busyBox .bm{font-size:13px;opacity:.75}
   #busyBox .bn{font-size:13px;color:#fcd34d;display:none}
   @media print{#busyTop,#busyBox{display:none !important}}
+  /* ===== ธีม DD-CARE: ป๊อปแคนดี้ (เฉพาะหน้าจอ ตอนพิมพ์ใช้หน้าตาเดิม) ===== */
+  @media screen{
+    :root{--bg:#FFF5E6;--ink:#1A1033;--muted:#4F4560;--line:#E2D6C4;--brand:#1A1033;--brand-2:#1A1033;--brand-soft:#FFE0EA;--pink:#FF5C8A;--dd-bd:3px solid #1A1033}
+    html,body{font-family:'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif}
+    header.top{background:var(--bg);color:var(--ink);padding:20px 16px 4px}
+    header.top .in{background:var(--pink);border:var(--dd-bd);border-radius:26px;box-shadow:6px 6px 0 var(--ink);padding:18px 22px}
+    header.top h1{font-family:Mitr,'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:26px;line-height:1.25}
+    header.top h1::before{content:'DD-CARE';display:block;width:max-content;font-size:12px;font-weight:600;padding:1px 10px;border-radius:9px;background:#FFD23F;border:2px solid var(--ink);margin-bottom:6px}
+    header.top .sub{opacity:1;font-weight:500}
+    header.top .who{opacity:1;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6px 12px}
+    header.top .who a{color:var(--ink);font-weight:700}
+    .card{border:var(--dd-bd);border-radius:22px}
+    .card h2{font-family:Mitr,'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:19px;color:var(--ink)}
+    label.f{color:var(--ink);font-weight:700}
+    select,input{border:2px solid var(--ink);border-radius:12px}
+    select:focus,input:focus{outline:3px solid var(--pink);border-color:var(--ink)}
+    .seg{background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:4px;gap:4px}
+    .seg button{border:2px solid transparent}
+    .seg button.on{background:var(--pink);color:var(--ink);border-color:var(--ink);box-shadow:none}
+    #quick{background:var(--bg)}
+    .legend kbd{border:2px solid var(--ink)}
+    .q{border-bottom:2px dotted var(--line)}
+    .q .n{flex-basis:30px;height:30px;border-radius:9px;background:var(--bg);border:2px dashed #6B5E7A;color:var(--muted)}
+    .q.answered .n{background:#C6F35A;color:var(--ink);border:2px solid var(--ink)}
+    .q.missing .n{background:#b42318;color:#fff;border:2px solid var(--ink)}
+    .opts label{border:2px solid var(--ink);border-radius:9px;color:var(--ink);font-weight:700}
+    .opts input:checked + label{background:var(--ink);border-color:var(--ink);color:#fff}
+    .opts input:focus-visible + label{outline:3px solid var(--pink)}
+    .bar{border-top:var(--dd-bd);box-shadow:none}
+    .prog .track{height:12px;background:var(--bg);border:2px solid var(--ink)}
+    .prog .fill{background:#C6F35A}
+    button.btn{background:var(--pink);color:var(--ink);border:var(--dd-bd);border-radius:14px;box-shadow:4px 4px 0 var(--ink);font-weight:700}
+    button.btn:disabled{background:#EEE7DC;color:#5C5368;box-shadow:none}
+    .spin{border-color:rgba(26,16,51,.3);border-top-color:var(--ink)}
+    .alert.info{background:#FFF1C2;color:var(--ink);border:2px solid var(--ink)}
+    .alert.err{border:2px solid #b42318}
+    .hist{border:2px solid var(--ink);background:var(--bg)}
+    .hist .hd b{color:var(--ink)}
+    .hist .src{background:#E3F6FF;color:var(--ink)}
+    .btn-sm{border:2px solid var(--ink);color:var(--ink);border-radius:10px}
+    .editing{background:#FFF1C2;border:2px dashed var(--ink);color:var(--ink)}
+    .toast{background:var(--ink);border-radius:14px}
+    .or::before,.or::after{border-top:2px dotted var(--line)}
+  }
 </style>
 </head>
 <body>

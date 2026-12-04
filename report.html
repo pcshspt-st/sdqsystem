@@ -8,6 +8,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Mitr:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   :root{
@@ -180,6 +181,39 @@
   .dep-miss{columns:3 220px;margin:0;padding-left:18px;font-size:14px}
   .items td.a{white-space:nowrap}
   @media print{ body.tabDep .depwarn{border:1px solid #999} }
+  /* ===== ธีม DD-CARE: ป๊อปแคนดี้ (เฉพาะหน้าจอ ตอนพิมพ์ใช้หน้าตาเดิม) ===== */
+  @media screen{
+    :root{--bg:#FFF5E6;--ink:#1A1033;--muted:#4F4560;--line:#E2D6C4;--brand:#1A1033;--brand-2:#6ED3FF;--brand-soft:#FFE0EA;--pink:#FF5C8A;--dd-bd:3px solid #1A1033}
+    html,body{font-family:'IBM Plex Sans Thai','Sarabun',system-ui,sans-serif}
+    header.top{background:var(--bg);color:var(--ink);padding:20px 16px 4px}
+    header.top .in{background:var(--pink);border:var(--dd-bd);border-radius:26px;box-shadow:6px 6px 0 var(--ink);padding:18px 22px}
+    header.top h1{font-family:Mitr,'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:26px;line-height:1.25}
+    header.top h1::before{content:'DD-CARE';display:block;width:max-content;font-size:12px;font-weight:600;padding:1px 10px;border-radius:9px;background:#FFD23F;border:2px solid var(--ink);margin-bottom:6px}
+    header.top .sub{opacity:1;font-weight:500}
+    .card{border:var(--dd-bd);border-radius:22px}
+    .card h2{font-family:Mitr,'IBM Plex Sans Thai',sans-serif;font-weight:600;color:var(--ink)}
+    input,select{border:2px solid var(--ink);border-radius:12px}
+    .btn{background:var(--pink);color:var(--ink);border:var(--dd-bd);border-radius:14px;box-shadow:3px 3px 0 var(--ink);font-weight:700}
+    .btn-ghost{color:var(--ink);border:2px solid var(--ink);border-radius:12px}
+    .btn-ghost:hover{background:var(--bg)}
+    .seg{background:#fff;border:2px solid var(--ink);border-radius:12px}
+    .seg button{color:var(--muted)}
+    .seg button.on{background:var(--pink);color:var(--ink);box-shadow:none}
+    #tabs button.on{background:var(--ink);color:#fff}
+    body.formView #btnFormView{background:var(--ink);color:#fff}
+    .kpi{border:var(--dd-bd);border-radius:18px}
+    .kpi .v{font-family:Mitr,'IBM Plex Sans Thai',sans-serif}
+    .kpi .track{height:10px;background:var(--bg);border:2px solid var(--ink)}
+    th{background:var(--bg);color:var(--ink);border-bottom:2px solid var(--ink)}
+    td{border-bottom-color:#EFE6D8}
+    tr.click:hover td{background:#FFF1C2}
+    tr.urgent td{background:#FFE4EC}
+    .pending ul{border-left:3px solid var(--line)}
+    dialog{border:var(--dd-bd);box-shadow:8px 8px 0 var(--ink)}
+    dialog .hd{border-bottom:2px solid var(--ink)}
+    .err{color:#b42318}
+    .note,.muted{color:var(--muted)}
+  }
 </style>
 </head>
 <body>
